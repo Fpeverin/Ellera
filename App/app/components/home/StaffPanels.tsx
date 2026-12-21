@@ -12,26 +12,43 @@ import type { PlayerInjury } from '../../utils/injuries';
 
 const STATUS_LABEL: Record<string, string> = { infortunato: 'Infortunato', differenziato: 'Lavoro differenziato' };
 
-type SummaryProps = { summary: StaffSummary | null };
+type SummaryProps = {
+  summary: StaffSummary | null;
+  /** Etichetta leggibile per ogni partita (id -> «Competizione · Avversario»). */
+  eventLabels: Record<string, string>;
+  /** Nome per ogni giocatore (id -> nome), anche ex. */
+  playerNames: Record<string, string>;
+};
 
-export function ToCheckCard({ summary }: SummaryProps) {
+/** Conta le occorrenze di ogni valore, mantenendo l'ordine della prima comparsa. */
+function countBy(ids: string[]): [string, number][] {
+  const map = new Map<string, number>();
+  for (const id of ids) map.set(id, (map.get(id) ?? 0) + 1);
+  return [...map.entries()];
+}
+
+export function ToCheckCard({ summary, eventLabels, playerNames }: SummaryProps) {
   const router = useRouter();
   if (!summary) return null;
+  // Una riga per partita con proposte in attesa: tocco = apre quella partita (Live, sezione Proposte).
+  const proposalRows = countBy(summary.pendingProposalEventIds).map(([eventId, n]) => ({
+    key: `ev-${eventId}`,
+    icon: '⚽',
+    label: `${eventLabels[eventId] ?? 'Partita'}: ${n} ${n === 1 ? 'proposta' : 'proposte'}`,
+    count: n,
+    path: `/eventi/partita/${eventId}`,
+  }));
+  // Una riga per giocatore con modifiche in attesa: tocco = apre la sua scheda (dove si approva).
+  const editRows = countBy(summary.pendingPlayerEditIds).map(([playerId, n]) => ({
+    key: `pl-${playerId}`,
+    icon: '✏️',
+    label: `${playerNames[playerId] ?? 'Giocatore'}: ${n === 1 ? 'modifica' : `${n} modifiche`} da approvare`,
+    count: n,
+    path: `/player/${playerId}`,
+  }));
   const rows = [
-    {
-      key: 'proposals',
-      icon: '⚽',
-      label: 'Proposte di gol o cartellino in attesa',
-      count: summary.pendingProposals,
-      path: '/calendario',
-    },
-    {
-      key: 'edits',
-      icon: '✏️',
-      label: 'Modifiche anagrafiche da approvare',
-      count: summary.pendingPlayerEdits,
-      path: '/squadra/rosa',
-    },
+    ...proposalRows,
+    ...editRows,
     {
       key: 'surveys',
       icon: '📊',

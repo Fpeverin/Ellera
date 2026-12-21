@@ -59,7 +59,7 @@ export default function Oggi() {
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const isStaff = membership?.role === 'admin' || membership?.role === 'staff';
-  const { players } = usePlayers();
+  const { players, allPlayers } = usePlayers();
   const [staffSummary, setStaffSummary] = useState<StaffSummary | null>(null);
   const [injuryTypes, setInjuryTypes] = useState<Record<string, string>>({});
 
@@ -71,6 +71,18 @@ export default function Oggi() {
       .map((ev) => ({ date: ev.date, time: ev.time, presenze: (ev as any).presenze as Record<string, unknown> | undefined }));
     return activeInjuriesForPlayers(trainings, players.map((p) => ({ id: p.id, name: p.name })));
   }, [events, players, isStaff]);
+
+  // Etichette per il riquadro «Da controllare»: partita (id -> «Ellera - Avversario») e giocatore (id -> nome).
+  const eventLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const ev of events) map[String(ev.id)] = eventFullLabel(ev);
+    return map;
+  }, [events]);
+  const playerNames = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const p of allPlayers) map[p.id] = p.name;
+    return map;
+  }, [allPlayers]);
 
   const refreshEvents = async () => {
     const list = await loadEvents();
@@ -211,7 +223,7 @@ export default function Oggi() {
           {isStaff && (
             <>
               <Text style={styles.sectionTitle}>Da controllare</Text>
-              <ToCheckCard summary={staffSummary} />
+              <ToCheckCard summary={staffSummary} eventLabels={eventLabels} playerNames={playerNames} />
               <Text style={styles.sectionTitle}>Infortuni</Text>
               <InjuriesCard injuries={injuries} injuryTypes={injuryTypes} />
             </>

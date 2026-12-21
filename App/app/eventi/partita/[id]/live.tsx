@@ -1481,6 +1481,12 @@ export default function LivePartita() {
             <Text style={styles.controlButtonIcon}>🔓</Text>
             <Text style={styles.controlButtonText}>Riapri partita</Text>
           </Pressable>
+        </View>
+        )}
+
+        {/* SCHEDA PARTITA: sempre disponibile allo staff, anche prima dello Start o durante la partita */}
+        {!readOnly && (
+        <View style={styles.timerControls}>
           <Pressable style={[styles.controlButton, styles.secondaryButton]} onPress={exportMatchReport}>
             <Text style={styles.controlButtonIcon}>📄</Text>
             <Text style={styles.controlButtonText}>Scheda partita</Text>

@@ -6,6 +6,12 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Classifica del campionato
+- **Novità**: nella sezione **Squadra** c'è la voce **Classifica**. Mostra la classifica del campionato con punti, partite, vittorie, pareggi, sconfitte, gol fatti, gol subiti e differenza reti. La nostra squadra è evidenziata.
+- La classifica si calcola dai risultati già registrati: quelli del sync TuttoCampo per le altre squadre e quelli delle nostre partite giocate. Si aggiorna da sola a ogni sync, non serve inserire nulla.
+- Le partite sospese o rinviate senza risultato non contano finché non hanno un risultato. La classifica non tiene conto di penalizzazioni né di spareggi.
+- Nella classifica ci sono anche: **forma** (ultimi 5 risultati), punti **in casa e in trasferta**, **gol fatti e subiti per partita**, e la **variazione di posizione** (▲ salita, ▼ discesa) rispetto alla giornata precedente.
+
 ### Oggi per lo staff: cosa c'è da controllare, infortuni
 - **Novità**: in **Oggi**, lo staff vede il riquadro **Da controllare**: proposte di gol o cartellino in attesa, modifiche anagrafiche proposte dai giocatori e risposte ai sondaggi degli ultimi 7 giorni. Se non c'è niente, lo dice.
 - **Novità**: il riquadro **Infortuni** elenca i giocatori con allenamenti consecutivi da infortunato o in lavoro differenziato, con tipologia, stato e da quanti allenamenti. Tocca un nome per aprire la sua scheda. La data di rientro non c'è: non viene registrata da nessuna parte.

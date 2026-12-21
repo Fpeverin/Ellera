@@ -423,7 +423,25 @@ File: `app/index.tsx`, `app/components/home/StaffPanels.tsx`, `app/data/staffSum
 | INF-03 | Nessun infortunio | Nessuna striscia attiva | Apri Oggi | «Nessun giocatore con una striscia di allenamenti in corso.» | Admin/Staff |
 | LIVE-23 | Scheda partita (PDF/stampa) | Partita con gol/cambi/cartellini registrati | Apri Live, tocca «📄 Scheda partita» (visibile solo a partita finita) | Si apre la stampa/condivisione con risultato, data/ora/luogo/competizione, durata, cronologia ordinata per minuto (⚽ gol, 🔁 cambi, 🟨/🟥 cartellini) | Staff/Admin |
 | LIVE-24 | Scheda partita senza eventi | Partita finita senza eventi | Tocca «📄 Scheda partita» | Scheda con «Nessun evento registrato.» e il risultato | Staff/Admin |
-| NOT-01 | Promemoria convocati la sera prima | **SQL 34 applicato** (non ancora fatto) + partita di domani con convocazione e giocatori con push token | Attendi le 19:00 (ora di Roma) del giorno prima | Notifica «Convocazione per domani» ai convocati con token; una sola volta per partita (`convocazioneReminderSentOn`) | Sistema |
+| NOT-01 | Promemoria convocati la sera prima | **SQL 34 applicata e job riattivato** (oggi il job è disattivato: nessun invio) + partita di domani con convocazione e giocatori con push token | Attendi le 19:00 (ora di Roma) del giorno prima | Notifica «Convocazione per domani» ai convocati con token; una sola volta per partita (`convocazioneReminderSentOn`) | Sistema |
+
+## 22. Classifica del campionato (2026-12-21)
+
+File: `app/utils/classifica.ts` (calcolo puro, testato da `scripts/test-classifica.js`), `app/data/classifica.ts`, `app/squadra/classifica.tsx`.
+Si ricalcola a ogni apertura della schermata: nessuna tabella salvata, quindi segue ogni sync.
+
+| ID | Caso | Precondizioni | Passi | Risultato atteso | Ruolo |
+|---|---|---|---|---|---|
+| CLA-01 | Voce in Squadra | — | Apri Squadra | Voce «Classifica» tra Statistiche e Moduli, visibile anche al Giocatore | Tutti |
+| CLA-02 | Calcolo da sync | Risultati del sync in matchday_fixtures | Apri Classifica | Punti 3/1/0, ordine per punti, poi differenza reti, gol fatti, nome. Ellera evidenziata | Tutti |
+| CLA-03 | Nostra partita | Partita di Campionato FINISHED con risultato | Apri Classifica | Il risultato di Live conta (es. Ellera–Agape 0-2 conta come sconfitta) | Tutti |
+| CLA-04 | Partita senza punteggio | Partita sospesa/rinviata senza risultato | Apri Classifica | Non conta: la squadra ha una partita giocata in meno | Tutti |
+| CLA-05 | Stessa partita in due fonti | Stessa giornata e coppia da sync e da inserimento manuale | Apri Classifica | Conta una volta sola, con il risultato del sync | Tutti |
+| CLA-06 | Nomi diversi | «Terni Fc», «Padule», «Bastia» da inserimento a mano | Apri Classifica | Unificati con «Terni Football Club», «Padule 1976», «Bastia 1924»; nessuna squadra duplicata | Tutti |
+| CLA-07 | Nessun risultato | Nessuna partita con punteggio | Apri Classifica | «Nessun risultato registrato» e messaggio di nessuna partita | Tutti |
+| CLA-08 | Aggiornamento dopo sync | Sync scrive un nuovo risultato | Riapri Classifica | La classifica mostra il nuovo risultato senza altri passaggi (trascina per aggiornare) | Tutti |
+| CLA-09 | Forma e rendimento | Squadre con più partite | Apri Classifica | Colonna Forma con gli ultimi 5 risultati (V verde, N grigio, P rosso), dal più recente; colonne Casa/Trasf con i punti in casa e fuori; GF/G e GS/G con una cifra decimale | Tutti |
+| CLA-10 | Variazione di posizione | Almeno due giornate giocate | Apri Classifica | Accanto alla posizione: ▲n in verde (salita), ▼n in rosso (discesa), = se invariata; nessuna freccia per una squadra senza partite nella giornata precedente | Tutti |
 
 ---
 
@@ -442,4 +460,6 @@ File: `app/index.tsx`, `app/components/home/StaffPanels.tsx`, `app/data/staffSum
 - **2026-12-21**: Calendario, liste (Blocco 2b): contatori spiegati, giorno della settimana, prossimi per settimana,
   passati chiusi, menu «Gestisci» (CAL-14..20).
 - **2026-12-21**: sezione 21 — riquadri Oggi per lo staff (HOME-06..08), infortuni attivi (INF-01..03), scheda
-  partita (LIVE-23..24), promemoria convocati (NOT-01, SQL 34 non ancora applicato).
+  partita (LIVE-23..24), promemoria convocati (NOT-01, job disattivato).
+- **2026-12-21**: aggiunta la sezione 22 (classifica del campionato, calcolata dai risultati registrati).
+- **2026-12-21**: sezione 22 estesa con forma, casa/trasferta, gol per partita e variazione di posizione (CLA-09, CLA-10).

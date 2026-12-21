@@ -20,6 +20,8 @@ Per ogni partita nostra di competizione "Campionato" con Giornata impostata e da
 - **2026-11-09**: il `<title>` delle pagine partita è passato da `X vs Y - Eccellenza ...` a `X - Y: risultato e marcatori | Eccellenza ...` e per questo ogni partita veniva scartata. Ora i nomi vengono dall'`<h1>` `Partita X vs Y` (rimasto stabile), con i due titoli come ripiego. Se riaccade, il log riporta titolo e h1 trovati.
 - "Tabellino" (riga `MARCATORI:`, `#match-report`) compare solo se qualcuno inserisce formazioni/marcatori. Senza, il risultato è nell'intestazione (`Partita terminata N - N`) e i marcatori in `.match-scorers ul.home|away > li`: **primo `<a>` = marcatore**, un eventuale secondo `<a>` grigio ("Assist di ...") è l'assist e va ignorato. Lo screenshot formazioni si fa solo se c'è il tabellino.
 - Partita non giocata: `#match_formations` esiste ma vuota. Per questo niente screenshot senza risultato/tabellino.
+- **Partita sospesa o rinviata (2026-12-21)**: resta senza punteggio in `matchday_fixtures` (`home_score` null). La classifica
+  la conta come non giocata: quando verrà recuperata e disputata, il sync prende il risultato al giro successivo.
 
 ## Sicurezza dell'esito
 Dal 2026-11-09, se nessuna pagina partita risulta leggibile lo script esce con codice 2 e scrive `ERRORE: ...` nel log (prima chiudeva con esito 0 senza aver salvato nulla). Non simulato su un caso reale: la logica è `unreadable > 0 && readable === 0`.
@@ -29,3 +31,8 @@ Dal 2026-11-09, se nessuna pagina partita risulta leggibile lo script esce con c
 - `npx` in PowerShell è bloccato (`npx.ps1` non firmato): usare `npx.cmd`.
 - Windows PowerShell 5.1: niente `&&`; i `.ps1` vanno scritti in ASCII (UTF-8 senza BOM con accenti rompe il parsing); il log mostra accenti storpiati (`├®`) solo come artefatto di codifica, i dati su Supabase sono corretti.
 - Eliminare o modificare le attività pianificate create dall'utente può dare "Accesso negato" all'AI: lo deve fare lui da "Utilità di pianificazione".
+
+## Decisione 2026-12-21: finestra del sync invariata
+- Il sync resta com'è: aggiorna una giornata solo se una nostra partita di quella giornata è entro ±7 giorni da oggi.
+- Le partite recuperate o i risultati tardivi di giornate già chiuse NON arrivano da soli: li aggiorna Francesco a mano (da "Altre Partite" o modificando il risultato). Motivo: non allargare le chiamate al sito (rate limit 429).
+- La classifica (`App/app/utils/classifica.ts`) si ricalcola da questi dati: segue ogni sync e ogni modifica manuale.

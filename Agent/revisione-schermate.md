@@ -111,13 +111,12 @@ Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' d
   backup in sola lettura (`App/scripts/backup-supabase.js`, eseguito il 2026-12-21); documentazione in `App/CLAUDE.md`
   e `App/TEST_CASES.md` (sezione 21).
 - Da verificare dal vero: riquadri Oggi con dati reali, scheda partita su telefono, anteprima della stampa su Android.
-- Fatto il 2026-12-21: applicata `App/supabase/34_schema_convocazione_reminder.sql` al database (promemoria convocati la
-  sera prima, job attivo). Backup completo in `App/logs/backups/2026-12-21_1617/` (171 file).
-- Problema aperto: la tabella `player_edit_requests` non esiste nel database (script 9 mai applicato). Da decidere con
-  Francesco se applicare lo script 9 (DDL, serve OK).
+- Fatto il 2026-12-21: applicata `App/supabase/34_schema_convocazione_reminder.sql` al database. Il job pg_cron è poi stato
+  disattivato su richiesta di Francesco (nessuna notifica per ora). Backup completo in `App/logs/backups/2026-12-21_1617/` (171 file).
+- Risolto il 2026-12-21: la tabella `player_edit_requests` (script 9) è stata applicata al database, con le sue 4 policy.
 - Da rifinire: il tocco su «Proposte» in Oggi porta a Calendario e quello su «Modifiche anagrafiche» a Rosa, non direttamente
   alla voce da approvare.
-- Non ancora fatto (blocco 4): Classifica. TuttoCampo ha risposto 429 durante il test; la sync attuale non legge la classifica.
+- Fatto il 2026-12-21: Classifica (Squadra → Classifica), calcolata dai risultati registrati e non letta dal sito. TuttoCampo ha risposto 429 durante il test, quindi la sync non legge la classifica.
 
 ## Trappole scoperte
 

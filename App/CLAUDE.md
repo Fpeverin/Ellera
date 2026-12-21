@@ -1652,17 +1652,18 @@ TEST_CASES.md sezione 21 (HOME-06..08, INF-01..03, LIVE-23..24, NOT-01).
   `send_convocazione_reminders()` + job pg_cron orario. Agisce solo alle 19 ora di Roma, per le partite di
   domani con convocazione salvata (`match_live.convocazione.playerIds`), con push ai giocatori che hanno un
   `push_token`. Marca la partita in `events.data.convocazioneReminderSentOn` per non inviare due volte.
-  **Stato 2026-12-21: applicato al database** (migrazione `convocazione_reminder`, job `send_convocazione_reminders`
-  attivo, orario `0 * * * *`). Dipende dallo script 22 (pg_cron e pg_net attivi). Non ancora verificato dal vero
+  **Stato 2026-12-21: funzione applicata al database, job NON attivo.** Su richiesta di Francesco per ora non devono partire
+  notifiche: il job è stato tolto con `select cron.unschedule('send_convocazione_reminders')`. La funzione resta nel database;
+  per riattivarla serve `cron.schedule` con `0 * * * *`, solo dopo un OK esplicito. Dipende dallo script 22 (pg_cron e pg_net attivi). Non ancora verificato dal vero
   alle 19: il primo invio effettivo sarà per le partite di domani dopo quell'ora.
 - **Backup** (`App/scripts/backup-supabase.js`): sola lettura. Scarica le tabelle della squadra in JSON e i
   file (foto, allegati, stemmi, anteprime) in `App/logs/backups/AAAA-MM-GG_HHMM/`. Esclude codici invito e
   push token. Legge le credenziali da `.env.sync-tuttocampo.local` senza stamparle. Eseguito il 2026-12-21:
   171 file scaricati e tabelle salvate in `App/logs/backups/2026-12-21_1617/`. Il primo tentativo (`_1614`) era
   incompleto (due nomi file con `:` non validi su Windows, ora sanificati) — va ignorato.
-- **Problema aperto (2026-12-21)**: la tabella `player_edit_requests` (script `9_schema_player_edits.sql`) **non esiste**
-  nel database. Il codice di `app/data/playerEdits.ts` la usa, quindi la funzione «modifiche anagrafiche proposte da un
-  Giocatore» non può funzionare in produzione finché lo script non viene applicato. Il riquadro «Da controllare» in Oggi
+- **Risolto (2026-12-21)**: la tabella `player_edit_requests` (script `9_schema_player_edits.sql`) mancava nel database e
+  il 2026-12-21 è stata applicata; le 4 policy risultano presenti e il conteggio dei pending è 0.
+  Prima dell'applicazione la funzione «modifiche anagrafiche proposte da un Giocatore» non poteva funzionare. Il riquadro «Da controllare» in Oggi
   conta questa voce come 0 senza bloccare le altre.
 
 ## Convenzione script SQL (`App/supabase/`)
@@ -1821,6 +1822,17 @@ descritte nelle due sottosezioni seguenti, prima route separate (`app/allenament
 - **Pagina scelta-partita a 4 riquadri** (`app/eventi/partita/[id]/index.tsx`, dal 2026-08-24): per
   Staff/Admin pre-Start, griglia 2×2 — Convocazione/Lista Gara/Live/Altre Partite — al posto delle 3
   card in riga di prima. Vedi "Punto 4" più sotto.
+
+### Classifica (`app/squadra/classifica.tsx`, dal 2026-12-21)
+- Voce in **Squadra** («Classifica»), visibile a tutti i ruoli. Campionato `Campionato`, punti 3/1/0.
+- Calcolata a ogni apertura dai dati già nell'app: le partite degli altri (`matchday_fixtures`, dal sync TuttoCampo
+  o inserite a mano, esclusi gli incontri nostri con `match_id`) e le nostre partite FINISHED di Campionato (risultato di Live).
+  Nessuna tabella di classifica: segue automaticamente ogni sync.
+- Logica pura in `app/utils/classifica.ts` (testata da `node scripts/test-classifica.js`, 11 test). Stessa partita da due fonti
+  conta una volta (priorità: nostra > sync > manuale). Nomi diversi unificati da alias (`Terni Fc`, `San Valentino`) o
+  prefisso con coda ammessa (anno o `Calcio`); altre code non fondono squadre diverse.
+- Colonne: Pt, G, V, N, P, GF, GS, DR, Casa/Trasf (punti in casa e fuori), GF/G, GS/G, Forma (ultimi 5), variazione di posizione (▲▼ rispetto alla giornata precedente).
+- Partite senza punteggio (sospese/rinviate) non contano. Spareggi, penalizzazioni, scontri diretti non sono considerati.
 
 ### Gestione Squadra (`app/squadra/*`)
 - **Panoramica**: conteggi per ruolo ed età media squadra.

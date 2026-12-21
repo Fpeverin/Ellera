@@ -7,6 +7,7 @@ export default function SquadraLayout() {
       <Stack.Screen name="index" options={{ title: 'Squadra', headerBackVisible: false }} />
       <Stack.Screen name="rosa" options={{ title: 'Rosa' }} />
       <Stack.Screen name="statistiche" options={{ title: 'Statistiche' }} />
+      <Stack.Screen name="classifica" options={{ title: 'Classifica' }} />
       <Stack.Screen name="formazioni" options={{ title: 'Formazioni' }} />
       <Stack.Screen name="tattiche" options={{ title: 'Tattiche' }} />
       <Stack.Screen name="tattiche/editor" options={{ headerShown: false }} />

@@ -46,6 +46,7 @@ export default function Squadra() {
     { icon: '📋', title: 'Rosa', subtitle: 'Giocatori, schede, presenze', path: '/squadra/rosa' },
     { icon: '🧑‍⚕️', title: 'Staff', subtitle: 'Tecnico, Sanitario, Dirigenza', path: '/squadra/staffRoster' },
     { icon: '📈', title: 'Statistiche', subtitle: 'Gol, minuti, cartellini, impiego', path: '/squadra/statistiche' },
+    { icon: '🏆', title: 'Classifica', subtitle: 'Dai risultati registrati', path: '/squadra/classifica' },
     ...(!isGiocatore
       ? [
           { icon: '📝', title: 'Moduli', subtitle: 'Schemi di gioco', path: '/moduli' },
