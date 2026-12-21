@@ -6,6 +6,14 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Nuova navigazione a quattro sezioni
+- **Novità**: barra con **Oggi, Calendario, Squadra, Altro**: in basso sul telefono, a sinistra sul PC. Compare solo nelle quattro schermate principali, non nei dettagli (partita, Live, scheda giocatore).
+- **Novità**: la Home diventa **Oggi**, con la scheda "Prossima partita" (avversario con stemma, Casa o Trasferta, giorni mancanti, data, ora, luogo, giornata), poi "Oggi e domani" e il calendario del mese. Tolti "Azioni rapide" e il pulsante Account.
+- **Corretto**: nel calendario del mese su telefono le sigle non sono più tagliate: gli allenamenti mostrano solo l'icona, le partite lo stemma e la giornata ("14ª").
+- **Novità**: **Altro** raccoglie Moduli, Tattiche, Archivio, Sondaggi (se attivi) e Admin, più l'Account con "Esci dall'account". Le voci dipendono dal ruolo.
+- **Novità**: **Squadra** è più snella: un riepilogo (giocatori ed età media, conteggio per ruolo) e tre voci, Rosa, Staff e Statistiche.
+- **Corretto**: nel Calendario niente più tasto indietro né fascia vuota in basso sopra la barra.
+
 ### Statistiche squadra più chiare
 - **Corretto**: intestazioni e numeri della tabella erano sfalsati; ora sono sempre allineati, anche su telefono.
 - **Novità**: si ordina toccando il titolo di una colonna (predefinito: minuti) e toccando un giocatore si apre la sua scheda.

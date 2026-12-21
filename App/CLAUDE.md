@@ -1025,6 +1025,45 @@ Primo blocco della revisione grafica (decisioni e problemi: `Agent/revisione-sch
   `role` è admin/staff (`app/data/playerNotes.ts`). Svuotando voto e nota la riga viene cancellata.
   Voti e note NON compaiono mai in CSV, stampa o Statistiche squadra.
 
+## Navigazione a quattro sezioni e nuova Home — 2026-12-21
+
+Secondo blocco della revisione grafica (decisioni: `Agent/revisione-schermate.md`; piano:
+`docs/superpowers/plans/2026-12-21-navigazione-home.md`). **Sostituisce** la vecchia Home con due
+pulsanti e il pulsante Account in alto.
+
+- **Barra di navigazione** — `app/components/nav/AppShell.tsx`, montata in `app/_layout.tsx` attorno
+  allo `Stack` (dentro `AuthGate`). Quattro sezioni: **Oggi** (`/`), **Calendario** (`/calendario`),
+  **Squadra** (`/squadra`), **Altro** (`/altro`). Sotto i 700 px è una barra in basso (icona, etichetta,
+  puntino sulla sezione attiva, `paddingBottom = max(inset, 6)`); da 700 px in su è una colonna a sinistra
+  (200 px, con stemma e nome squadra). Si vede **solo su queste quattro schermate** (confronto con
+  `usePathname()` normalizzato) e solo con sessione e squadra: nelle schermate di dettaglio (partita, Live,
+  scheda giocatore, Rosa con la sua barra azioni, editor) non compare. Toccando la sezione già attiva non
+  succede nulla; altrimenti `router.navigate(path)`.
+  **Regola per le schermate hub**: non devono avere un proprio spazio sicuro in basso (`SafeAreaView
+  edges={['top']}` e basta) né il tasto indietro, altrimenti si raddoppiano con la barra.
+- **Oggi** (`app/index.tsx`, riscritta): intestazione stemma + nome squadra (ruolo e nome solo se non
+  Admin); scheda **«Prossima partita»** (la prima partita non finita da oggi in poi: stemma avversario,
+  Casa/Trasferta con `isHomeEvent`, «tra N giorni», data estesa, ora, luogo, competizione · giornata; tocco
+  apre la partita; senza partite: «Nessuna partita in programma.»); **Oggi e domani** a due colonne;
+  **calendario del mese** (`MonthCalendarGrid`) centrato, massimo 720 px. Spariti «Azioni rapide» e il
+  pulsante Account. Restano la registrazione del push token e i promemoria locali dei giocatori.
+- **Griglia del mese su telefono** (`MonthCalendarGrid.tsx`, `pillLabel`): sotto i 700 px le pillole
+  mostrano solo icona (allenamento) oppure stemma/icona e giornata («14ª») — niente testo tagliato
+  («A…»). Da 700 px: ora per gli allenamenti, giornata + avversario per le partite. Il dettaglio sta nel
+  tocco sul giorno.
+- **Altro** (`app/altro.tsx`, nuova): righe Moduli, Tattiche (non Giocatore), Archivio, Sondaggi (solo se
+  attivi, `loadSurveysEnabled`), Admin (solo admin), poi blocco **Account** (squadra, nome, email, ruolo)
+  con «Esci dall'account». Conferma con `window.confirm` sul web, `Alert.alert` su nativo (su
+  react-native-web `Alert.alert` non fa nulla).
+- **Squadra** (`app/squadra/index.tsx`, snellita): una scheda di riepilogo («30 giocatori · età media 21
+  anni» + conteggi per ruolo) e tre voci: Rosa, Staff, Statistiche. Titolo «Squadra» senza freccia
+  indietro (`headerBackVisible: false` in `squadra/_layout.tsx`). La Classifica arriverà nel Blocco 4.
+- **Calendario** (`app/calendario.tsx`): tolto il tasto indietro e lo spazio in basso. Il resto (giorno
+  della settimana sugli allenamenti, allenamenti raggruppati, menu «Gestisci», contatori spiegati) è il
+  Blocco 2b.
+- Nessuna route rinominata: `/squadra/rosa`, `/moduli`, `/squadra/archivio`, ecc. restano come prima.
+- Le diciture «Gestione Squadra»/«Azioni rapide» rimaste nei commenti dei file sono storiche.
+
 ## Calendario unificato, Competizione/Giornata, Altre Partite, pagina partita a 4 riquadri — avviato 2026-08-24
 
 Richiesta di Francesco in 4 parti (piano completo salvato e concordato, si procede in fasi separate
@@ -1649,7 +1688,8 @@ precisa.
 - **Export/Import backup**: esporta le eventuali chiavi AsyncStorage ancora locali in un JSON
   condivisibile e le reimporta — ora che tutti i dati veri vivono su Supabase, resta poco da
   esportare (es. flag interni), la vera "copia di sicurezza" dei dati è il database Supabase stesso.
-- Scorciatoie verso Calendario, Gestione Squadra.
+- (Aggiornato 2026-12-21) La Home è ora la sezione «Oggi» della barra a quattro sezioni, senza scorciatoie
+  né pulsante Account: vedi «Navigazione a quattro sezioni e nuova Home».
 
 ### Calendario (`app/calendario.tsx`) — unificato dal 2026-08-24, vedi Punto 1 più sotto
 Un unico bottone Home ("📅 Calendario") al posto dei due precedenti "🏃 Allenamenti"/"🏆 Partite":

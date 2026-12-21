@@ -1,10 +1,11 @@
-// app/index.tsx
+// app/index.tsx  — sezione "Oggi" della barra di navigazione
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from './context/AuthContext';
-import { CalendarEvent, loadEvents } from './data/events';
+import { CalendarEvent, isHomeEvent, loadEvents } from './data/events';
+import { opponentLogoUrlFromPath } from './data/organization';
 import { registerPushTokenForCurrentUser } from './data/pushNotify';
 import MonthCalendarGrid from './components/MonthCalendarGrid';
 import TeamLogo from './components/TeamLogo';
@@ -24,29 +25,41 @@ function parseYMDTimeLocal(ymd: string, hhmm = '00:00') {
   return new Date(y, (m ?? 1) - 1, day ?? 1, hh ?? 0, mm ?? 0, 0, 0);
 }
 
-/* ------------------------------ Component ------------------------------ */
+const WEEKDAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+/** «Domenica 27 dicembre». */
+function longDate(ymd: string): string {
+  const d = parseYMDTimeLocal(ymd);
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** «tra 6 giorni», «domani», «oggi». */
+function relativeDay(ymd: string, todayStr: string): string {
+  const diff = Math.round((parseYMDTimeLocal(ymd).getTime() - parseYMDTimeLocal(todayStr).getTime()) / 86400000);
+  if (diff <= 0) return 'oggi';
+  if (diff === 1) return 'domani';
+  return `tra ${diff} giorni`;
+}
+
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Amministratore',
   staff: 'Staff',
   giocatore: 'Giocatore',
 };
 
-export default function Dashboard() {
+export default function Oggi() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 700;
-  const { session, membership, signOut } = useAuth();
-  const isGiocatore = membership?.role === 'giocatore';
+  const { membership } = useAuth();
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
 
   const refreshEvents = async () => {
     const list = await loadEvents();
-    // ordina per data/ora
     list.sort(
       (a, b) =>
         parseYMDTimeLocal(a.date, a.time || '00:00').getTime() -
-        parseYMDTimeLocal(b.date, b.time || '00:00').getTime()
+        parseYMDTimeLocal(b.date, b.time || '00:00').getTime(),
     );
     setEvents(list);
     // Promemoria push (locali, solo giocatori): un avviso alle 09:00 del
@@ -59,19 +72,16 @@ export default function Dashboard() {
   useFocusEffect(
     useCallback(() => {
       refreshEvents();
-    }, [])
+    }, []),
   );
 
-  // Registra il push token del dispositivo per questo account (tutti i ruoli:
-  // Staff/Admin ricevono notifiche di proposte/modifiche/sondaggi, Giocatore
-  // di convocazioni/sondaggi) — una volta per sessione, non a ogni focus.
+  // Registra il push token del dispositivo per questo account (tutti i ruoli) — una volta per sessione.
   useEffect(() => {
     if (membership?.orgId) {
       registerPushTokenForCurrentUser(membership.orgId);
     }
   }, [membership?.orgId]);
 
-  /* --------------------- Mappa: eventi per data (YYYY-MM-DD) --------------------- */
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
     for (const ev of events) {
@@ -82,14 +92,17 @@ export default function Dashboard() {
     return map;
   }, [events]);
 
-  /* ------------------------- Blocco "Oggi / Domani" ------------------------- */
   const todayStr = fmtYMDLocal(new Date());
   const tomorrowStr = fmtYMDLocal(new Date(Date.now() + 24 * 60 * 60 * 1000));
   const todayEvents = useMemo(() => eventsByDate.get(todayStr) ?? [], [eventsByDate, todayStr]);
   const tomorrowEvents = useMemo(() => eventsByDate.get(tomorrowStr) ?? [], [eventsByDate, tomorrowStr]);
-  // Stessa mappa colore-per-competizione usata da MonthCalendarGrid (calcolata sugli stessi
-  // "events" passati anche lì) — così un colore resta coerente ovunque compaia nella Dashboard.
   const competitionColorMap = useMemo(() => buildCompetitionColorMap(events), [events]);
+
+  // Prossima partita: la prima non ancora giocata (oggi compreso).
+  const nextMatch = useMemo(
+    () => events.find((e) => e.type === 'PARTITA' && e.date >= todayStr && e.status !== 'FINISHED' && e.status !== 'FINITA'),
+    [events, todayStr],
+  );
 
   const goToEvent = (ev: CalendarEvent) => {
     router.push(ev.type === 'PARTITA' ? `/eventi/partita/${ev.id}` : `/eventi/allenamento/${ev.id}`);
@@ -105,7 +118,7 @@ export default function Dashboard() {
           <Pressable key={ev.id} style={styles.dayBlockRow} onPress={() => goToEvent(ev)}>
             <View style={[styles.dayBlockDot, { backgroundColor: eventColor(ev, competitionColorMap) }]} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.dayBlockTitle} numberOfLines={1}>
+              <Text style={styles.dayBlockTitle} numberOfLines={2}>
                 {eventIcon(ev)} {eventFullLabel(ev)}
               </Text>
               <Text style={styles.dayBlockDetails}>
@@ -119,185 +132,113 @@ export default function Dashboard() {
     </View>
   );
 
-  const handleAccountPress = () => {
-    const roleLabel = membership ? ROLE_LABELS[membership.role] ?? membership.role : '';
-    Alert.alert(
-      membership?.orgName || 'Account',
-      `${session?.user?.email ?? ''}${roleLabel ? `\nRuolo: ${roleLabel}` : ''}`,
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Esci',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert('Uscire dall’account?', 'Potrai accedere di nuovo con questo o un altro account.', [
-              { text: 'Annulla', style: 'cancel' },
-              { text: 'Esci', style: 'destructive', onPress: () => signOut() },
-            ]);
-          },
-        },
-      ]
+  const renderNextMatch = (ev: CalendarEvent) => {
+    const home = isHomeEvent(ev);
+    const opp = ev.opponent || 'Avversario';
+    const logo = ev.opponentLogoPath ? opponentLogoUrlFromPath(ev.opponentLogoPath) : null;
+    const competition = ev.competition as string | undefined;
+    const giornata = ev.giornata as string | undefined;
+    const compLine = [competition, giornata ? `${giornata}ª giornata` : null].filter(Boolean).join(' · ');
+    const color = eventColor(ev, competitionColorMap);
+    return (
+      <Pressable style={[styles.nextCard, { borderLeftColor: color }]} onPress={() => goToEvent(ev)} accessibilityRole="button">
+        <View style={styles.nextTop}>
+          <Text style={styles.nextKicker}>Prossima partita · {relativeDay(ev.date, todayStr)}</Text>
+          <View style={[styles.haPill, { backgroundColor: home ? '#e3f1e7' : '#e8eefb' }]}>
+            <Text style={[styles.haPillText, { color: home ? '#166534' : '#1d4ed8' }]}>{home ? 'Casa' : 'Trasferta'}</Text>
+          </View>
+        </View>
+        <View style={styles.nextMain}>
+          {logo ? <Image source={{ uri: logo }} style={styles.nextLogo} resizeMode="contain" /> : <View style={styles.nextLogoPh}><Text style={{ fontSize: 22 }}>⚽</Text></View>}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.nextTitle} numberOfLines={2}>{home ? `Ellera - ${opp}` : `${opp} - Ellera`}</Text>
+            <Text style={styles.nextWhen}>{longDate(ev.date)} · {ev.time || '--:--'}</Text>
+            {!!ev.location && <Text style={styles.nextMeta} numberOfLines={1}>📍 {ev.location}</Text>}
+            {!!compLine && <Text style={[styles.nextMeta, { color }]} numberOfLines={1}>{compLine}</Text>}
+          </View>
+        </View>
+      </Pressable>
     );
   };
 
-  /* --------------------------------- Render --------------------------------- */
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.innerContainer}>
-        {/* Header + Calendario - scrollabile se non ci sta tutto in altezza
-            (successo su schermi corti/webapp: senza scroll l'ultima riga del
-            calendario restava tagliata, sul telefono "entrava" per caso) */}
-        <ScrollView style={styles.topSection} contentContainerStyle={styles.topSectionContent}>
-        <View style={styles.header}>
-          <View style={styles.headerTitleRow}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.column}>
+          <View style={styles.header}>
             <TeamLogo size={40} style={{ marginRight: 10 }} />
-            <View>
-              <Text style={styles.title}>{membership?.orgName || 'TeamBoard'}</Text>
+            <View style={{ flexShrink: 1 }}>
+              <Text style={styles.title} numberOfLines={1}>{membership?.orgName || 'TeamBoard'}</Text>
               {membership && membership.role !== 'admin' && (
                 <Text style={styles.subtitleName}>
                   {membership.displayName ? `${membership.displayName} · ` : ''}
-                  {membership.role === 'staff' ? 'Staff' : 'Giocatore'}
+                  {ROLE_LABELS[membership.role] ?? membership.role}
                 </Text>
               )}
             </View>
           </View>
-          <Pressable style={styles.accountBtn} onPress={handleAccountPress}>
-            <Text style={styles.accountBtnIcon}>👤</Text>
-            <Text style={styles.accountBtnText}>Account</Text>
-          </Pressable>
-        </View>
 
-        <View style={[styles.todayTomorrowSection, isWide && styles.calendarSectionWide]}>
+          {nextMatch ? (
+            renderNextMatch(nextMatch)
+          ) : (
+            <View style={styles.nextEmpty}>
+              <Text style={styles.nextEmptyText}>Nessuna partita in programma.</Text>
+            </View>
+          )}
+
           <Text style={styles.sectionTitle}>Oggi e domani</Text>
           <View style={styles.todayTomorrowCard}>
             {renderDayBlock('Oggi', todayEvents)}
             <View style={styles.daySeparator} />
             {renderDayBlock('Domani', tomorrowEvents)}
           </View>
-        </View>
 
-        <View style={[styles.calendarSection, isWide && styles.calendarSectionWide]}>
+          <Text style={styles.sectionTitle}>Calendario</Text>
           <MonthCalendarGrid events={events} onSelectEvent={goToEvent} />
         </View>
-        </ScrollView>
-      </View>
-
-      {/* Azioni rapide - sempre visibili sopra la barra di navigazione */}
-      <View style={styles.actionsSection}>
-        <Text style={styles.sectionTitle}>Azioni rapide</Text>
-        <View style={styles.actions}>
-           <Pressable style={styles.actionButton} onPress={() => router.push('/calendario')}>
-            <Text style={styles.actionIcon}>📅</Text>
-            <Text style={styles.actionText}>Calendario</Text>
-          </Pressable>
-          {isGiocatore ? (
-            <Pressable style={styles.actionButton} onPress={() => router.push('/squadra/rosa')}>
-              <Text style={styles.actionIcon}>📋</Text>
-              <Text style={styles.actionText}>Rosa</Text>
-            </Pressable>
-          ) : (
-            <Pressable style={styles.actionButton} onPress={() => router.push('/squadra')}>
-              <Text style={styles.actionIcon}>👥</Text>
-              <Text style={styles.actionText}>Gestione Squadra</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-      
-      {/* Spazio per la barra di navigazione del sistema */}
-      <SafeAreaView edges={['bottom']} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-/* --------------------------------- Stili --------------------------------- */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f7fa' },
-  
-  innerContainer: {
-    flex: 1,
-  },
+  scroll: { padding: 16, paddingBottom: 32 },
+  column: { width: '100%', maxWidth: 720, alignSelf: 'center' },
 
-  // Sezione top fissa (niente scroll): occupa solo lo spazio necessario
-  topSection: {
-    flex: 1,
-  },
-  topSectionContent: {
-    flexGrow: 1,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 18 },
+  title: { fontSize: 26, fontWeight: '800', color: '#1a202c' },
+  subtitleName: { fontSize: 14, fontWeight: '600', color: '#64748b', marginTop: 2 },
 
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    marginBottom: 20,
-  },
-  headerTitleRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  title: { fontSize: 28, fontWeight: '700', color: '#1a202c' },
-  subtitleName: { fontSize: 15, fontWeight: '600', color: '#64748b', marginTop: 2 },
-  accountBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#eef2f7',
-  },
-  accountBtnIcon: { fontSize: 16 },
-  accountBtnText: { fontSize: 14, fontWeight: '700', color: '#1a202c' },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 24, marginBottom: 10 },
 
-  sectionTitle: { fontSize: 20, fontWeight: '700', color: '#1a202c', marginBottom: 12 },
+  // Prossima partita
+  nextCard: {
+    backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e5e9f0', borderLeftWidth: 5,
+  },
+  nextTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  nextKicker: { fontSize: 12, fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, flexShrink: 1 },
+  haPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  haPillText: { fontSize: 12, fontWeight: '800' },
+  nextMain: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  nextLogo: { width: 56, height: 56 },
+  nextLogoPh: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
+  nextTitle: { fontSize: 19, fontWeight: '800', color: '#1a202c' },
+  nextWhen: { fontSize: 15, fontWeight: '700', color: '#334155', marginTop: 3 },
+  nextMeta: { fontSize: 13, color: '#64748b', marginTop: 2 },
+  nextEmpty: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e5e9f0' },
+  nextEmptyText: { fontSize: 14, color: '#64748b' },
 
-  // Blocco "Oggi / Domani"
-  todayTomorrowSection: { paddingHorizontal: 16, marginBottom: 20 },
+  // Oggi / Domani
   todayTomorrowCard: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#e5e9f0',
   },
   dayBlock: { flex: 1, padding: 14 },
   daySeparator: { width: 1, backgroundColor: '#eef2f7' },
-  dayBlockLabel: { fontSize: 13, fontWeight: '700', color: '#64748b', marginBottom: 8, textTransform: 'uppercase' },
-  dayBlockEmpty: { fontSize: 13, color: '#999', fontStyle: 'italic' },
+  dayBlockLabel: { fontSize: 12, fontWeight: '800', color: '#64748b', marginBottom: 8, textTransform: 'uppercase' },
+  dayBlockEmpty: { fontSize: 13, color: '#94a3b8', fontStyle: 'italic' },
   dayBlockRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 10 },
   dayBlockDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
   dayBlockTitle: { fontSize: 14, fontWeight: '700', color: '#1a202c' },
   dayBlockDetails: { fontSize: 12, color: '#666', marginTop: 2 },
-
-  // Calendario
-  calendarSection: { paddingHorizontal: 16, marginBottom: 24 },
-  // Su schermi larghi (webapp desktop): contenuto centrato a larghezza massima leggibile,
-  // invece della griglia mensile che si allarga a celle enormi
-  calendarSectionWide: { width: '100%', maxWidth: 560, alignSelf: 'center' },
-
-  // Bottoni - sempre visibili in fondo
-  actionsSection: { 
-    paddingHorizontal: 16, 
-    paddingBottom: 16,
-    backgroundColor: '#f5f7fa'
-  },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  actionButton: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  actionIcon: { fontSize: 24, marginBottom: 8 },
-  actionText: { fontSize: 14, fontWeight: '600', color: '#1a202c', textAlign: 'center' },
 });

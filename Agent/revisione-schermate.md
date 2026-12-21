@@ -68,6 +68,21 @@ Fatto e verificato nel browser (copia locale, dati reali, utente Admin):
   «7,5» + nota salvato e ancora presente dopo il ricaricamento, svuotando i campi la riga e' stata cancellata (tabella tornata a 0 righe).
 - Non verificato dal vero: scheda vista da un account Giocatore (verificato solo a livello di database e di codice).
 
+## Stato Blocco 2a — navigazione e Home (2026-12-21, non ancora pubblicato)
+
+Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' diviso: **2a** (barra, Oggi, Altro, Squadra) fatto;
+**2b** (Calendario: giorno della settimana sugli allenamenti, allenamenti raggruppati, menu «Gestisci», contatori spiegati) da fare.
+
+- Barra `AppShell` solo sulle 4 schermate hub, non sui dettagli (Rosa ha la sua barra azioni in basso). Altro e' una route nuova `/altro`;
+  Account spostato da Home ad Altro (conferma con `window.confirm` sul web). Nessuna route rinominata.
+- Home: scheda «Prossima partita» + Oggi/Domani + mese. Pillole del mese su telefono: solo icona/stemma e «14ª».
+- Verificato nel browser (Admin, dati reali): barra su `/`, `/calendario`, `/squadra`, `/altro`; assente su `/player/...`; colonna a sinistra
+  su PC e barra in basso a 360 px; Squadra e Altro corretti; mese leggibile a 360 px. `tsc` pulito, `test-match-stats` 17/17.
+- **Non verificato**: account Giocatore (voci di Altro per ruolo solo da codice), uscita reale (non eseguita), Android con barra gesture
+  (solo `paddingBottom` da inset), tocco ripetuto sulla stessa sezione.
+- Trappola: tolto il bottone indietro da Calendario e la fascia `edges bottom`; ogni nuova schermata hub deve usare solo `edges={['top']}`.
+- Da sapere: il 404 nella console aprendo la scheda giocatore non viene da una richiesta dell'app (preesistente, non indagato).
+
 ## Trappole scoperte
 
 - **Gol e lato storico**: nelle partite create prima della correzione casa/trasferta (2026-10) `goals[].team` puo' essere invertito.

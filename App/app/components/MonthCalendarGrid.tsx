@@ -18,6 +18,16 @@ function opponentLogo(ev: CalendarEvent): string | null {
   return ev.type === 'PARTITA' && path ? opponentLogoUrlFromPath(path) : null;
 }
 
+/** Testo dentro la pillola di un giorno. Su telefono le celle sono larghe ~44 px: niente testo
+ * tagliato, solo icona e numero di giornata ("14ª"); su PC l'orario dell'allenamento e giornata +
+ * avversario per le partite. Il dettaglio completo sta nel tocco sul giorno. */
+function pillLabel(ev: CalendarEvent, wide: boolean): string {
+  if (ev.type === 'ALLENAMENTO') return wide ? ev.time || '' : '';
+  const giornata = (ev as any).giornata as string | undefined;
+  if (wide) return eventCompactLabel(ev);
+  return giornata ? `${giornata}ª` : '';
+}
+
 function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
@@ -133,14 +143,16 @@ export default function MonthCalendarGrid({ events, onSelectEvent }: Props) {
               const logoUrl = opponentLogo(ev);
               return (
                 <View key={ev.id} style={[styles.pill, { backgroundColor: eventColor(ev, competitionColorMap) }]}>
-                  {logoUrl ? (
+                  {!isWide && pillLabel(ev, isWide) !== '' ? null : logoUrl ? (
                     <Image source={{ uri: logoUrl }} style={styles.pillLogo} />
                   ) : (
                     <Text style={styles.pillIcon}>{eventIcon(ev)}</Text>
                   )}
-                  <Text style={[styles.pillText, isWide && styles.pillTextWide]} numberOfLines={1}>
-                    {eventCompactLabel(ev)}
-                  </Text>
+                  {pillLabel(ev, isWide) !== '' && (
+                    <Text style={[styles.pillText, isWide && styles.pillTextWide]} numberOfLines={1}>
+                      {pillLabel(ev, isWide)}
+                    </Text>
+                  )}
                 </View>
               );
             })}
@@ -313,7 +325,7 @@ const styles = StyleSheet.create({
 
   pillsWrap: { marginTop: 4, gap: 2 },
   pill: {
-    flexDirection: 'row', alignItems: 'center', gap: 2,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2,
     borderRadius: 4, paddingHorizontal: 4, paddingVertical: 2, minHeight: 18,
   },
   pillLogo: { width: 10, height: 10, borderRadius: 2 },

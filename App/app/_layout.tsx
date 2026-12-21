@@ -4,6 +4,7 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import 'react-native-gesture-handler'; // prima di tutto
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ActivityIndicator, View } from 'react-native';
+import AppShell from './components/nav/AppShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TimerProvider } from './context/TimerContext';
 
@@ -41,7 +42,9 @@ export default function RootLayout() {
       <AuthProvider>
         <TimerProvider>
           <AuthGate>
-            <Stack screenOptions={{ headerShown: false }} />
+            <AppShell>
+              <Stack screenOptions={{ headerShown: false }} />
+            </AppShell>
           </AuthGate>
         </TimerProvider>
       </AuthProvider>

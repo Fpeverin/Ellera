@@ -1,11 +1,7 @@
-import { StatsCard } from '@/app/components/StatsCard';
-import { useAuth } from '@/app/context/AuthContext';
 import { Player } from '@/app/data/players';
-import { loadSurveysEnabled } from '@/app/data/organization';
 import { usePlayers } from '@/app/hooks/usePlayers';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 function getPlayerAge(p: Player): number {
   const today = new Date();
@@ -25,132 +21,54 @@ function getPlayerAge(p: Player): number {
   return today.getFullYear() - p.year;
 }
 
-export default function GestioneSquadra() {
+export default function Squadra() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const { players } = usePlayers();
-  const { membership } = useAuth();
-  const isAdmin = membership?.role === 'admin';
-  const isGiocatore = membership?.role === 'giocatore';
-  const [surveysEnabled, setSurveysEnabled] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadSurveysEnabled().then(setSurveysEnabled).catch(() => {});
-    }, [])
-  );
+  const total = players.length;
+  const count = (r: Player['role']) => players.filter((p) => p.role === r).length;
+  const averageAge = Math.round(players.reduce((sum, p) => sum + getPlayerAge(p), 0) / Math.max(1, total));
+  const summary = [
+    `${total} giocatori`,
+    total > 0 ? `età media ${averageAge} anni` : null,
+  ].filter(Boolean).join(' · ');
+  const byRole = [
+    `${count('PORTIERE')} portieri`,
+    `${count('DIFENSORE')} difensori`,
+    `${count('CENTROCAMPISTA')} centrocampisti`,
+    `${count('ATTACCANTE')} attaccanti`,
+  ].join(' · ');
 
-  // === calcolo responsive: colonne e larghezza card ===
-  const SECTION_SIDE_PADDING = 20;
-  const GAP = 8;
-  let cols = 2;
-  if (width >= 700) cols = 3;
-  if (width >= 900) cols = 4;
-  if (width >= 1200) cols = 6;
-  const containerWidth = width - SECTION_SIDE_PADDING * 2;
-  const cardWidth = Math.floor((containerWidth - GAP * (cols - 1)) / cols);
-
-  // statistiche
-  const totalPlayers = players.length;
-  const goalkeepers = players.filter(p => p.role === 'PORTIERE').length;
-  const defenders = players.filter(p => p.role === 'DIFENSORE').length;
-  const midfielders = players.filter(p => p.role === 'CENTROCAMPISTA').length;
-  const forwards = players.filter(p => p.role === 'ATTACCANTE').length;
-  const averageAge = Math.round(players.reduce((sum, p) => sum + getPlayerAge(p), 0) / Math.max(1, players.length));
+  const items = [
+    { icon: '📋', title: 'Rosa', subtitle: 'Giocatori, schede, presenze', path: '/squadra/rosa' },
+    { icon: '🧑‍⚕️', title: 'Staff', subtitle: 'Tecnico, Sanitario, Dirigenza', path: '/squadra/staffRoster' },
+    { icon: '📈', title: 'Statistiche', subtitle: 'Gol, minuti, cartellini, impiego', path: '/squadra/statistiche' },
+  ];
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>Gestione Squadra</Text>
-
-      {/* Panoramica Squadra */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Panoramica Squadra</Text>
-
-        <View style={[styles.statsRow, { gap: GAP }]}>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Giocatori Totali" value={totalPlayers} icon="👥" color="#1b7f3b" />
-          </View>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Età Media" value={`${averageAge} anni`} icon="📊" color="#2563eb" />
-          </View>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Portieri" value={goalkeepers} icon="🥅" color="#dc2626" />
-          </View>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Difensori" value={defenders} icon="🛡️" color="#16a34a" />
-          </View>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Centrocampisti" value={midfielders} icon="⚽" color="#ca8a04" />
-          </View>
-          <View style={[styles.statItem, { width: cardWidth }]}>
-            <StatsCard title="Attaccanti" value={forwards} icon="🎯" color="#dc2626" />
-          </View>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scroll}>
+      <View style={styles.column}>
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryMain}>{summary}</Text>
+          <Text style={styles.summarySub}>{byRole}</Text>
         </View>
-      </View>
 
-      {/* Gestione */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Gestione</Text>
-
-        {/* 2 card per riga */}
-        <View style={styles.navigationGrid}>
-          <Pressable style={[styles.navCard, styles.primaryCard]} onPress={() => router.push('/squadra/rosa')}>
-            <Text style={styles.navIcon}>📋</Text>
-            <Text style={styles.navTitle}>Rosa</Text>
-            <Text style={styles.navSubtitle}>Gestisci i giocatori</Text>
-          </Pressable>
-
-          {!isGiocatore && (
-            <Pressable style={[styles.navCard, styles.secondaryCard]} onPress={() => router.push('/moduli')}>
-              <Text style={styles.navIcon}>📝</Text>
-              <Text style={styles.navTitle}>Moduli</Text>
-              <Text style={styles.navSubtitle}>Schemi di gioco</Text>
+        <View style={styles.card}>
+          {items.map((it, i) => (
+            <Pressable
+              key={it.path}
+              style={[styles.row, i > 0 && styles.rowBorder]}
+              onPress={() => router.push(it.path as any)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.rowIcon}>{it.icon}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>{it.title}</Text>
+                <Text style={styles.rowSub}>{it.subtitle}</Text>
+              </View>
+              <Text style={styles.chev}>›</Text>
             </Pressable>
-          )}
-
-          {!isGiocatore && (
-            <Pressable style={[styles.navCard, styles.tertiaryCard]} onPress={() => router.push('/squadra/tattiche')}>
-              <Text style={styles.navIcon}>📐</Text>
-              <Text style={styles.navTitle}>Tattiche</Text>
-              <Text style={styles.navSubtitle}>Strategie di gioco</Text>
-            </Pressable>
-          )}
-
-          <Pressable style={[styles.navCard, styles.infoCard]} onPress={() => router.push('/squadra/statistiche')}>
-            <Text style={styles.navIcon}>📈</Text>
-            <Text style={styles.navTitle}>Statistiche</Text>
-            <Text style={styles.navSubtitle}>Dati stagionali e filtri</Text>
-          </Pressable>
-
-          <Pressable style={[styles.navCard, styles.archiveCard]} onPress={() => router.push('/squadra/archivio')}>
-            <Text style={styles.navIcon}>🗄️</Text>
-            <Text style={styles.navTitle}>Archivio</Text>
-            <Text style={styles.navSubtitle}>Storico stagioni</Text>
-          </Pressable>
-
-          <Pressable style={[styles.navCard, styles.rosterStaffCard]} onPress={() => router.push('/squadra/staffRoster')}>
-            <Text style={styles.navIcon}>🧑‍⚕️</Text>
-            <Text style={styles.navTitle}>Staff</Text>
-            <Text style={styles.navSubtitle}>Tecnico, Sanitario, Dirigenza</Text>
-          </Pressable>
-
-          {surveysEnabled && (
-            <Pressable style={[styles.navCard, styles.surveysCard]} onPress={() => router.push('/squadra/sondaggi')}>
-              <Text style={styles.navIcon}>📊</Text>
-              <Text style={styles.navTitle}>Sondaggi</Text>
-              <Text style={styles.navSubtitle}>
-                {isGiocatore ? 'Rispondi ai sondaggi' : 'Crea e gestisci sondaggi'}
-              </Text>
-            </Pressable>
-          )}
-
-          {isAdmin && (
-            <Pressable style={[styles.navCard, styles.staffCard]} onPress={() => router.push('/squadra/staff')}>
-              <Text style={styles.navIcon}>🛡️</Text>
-              <Text style={styles.navTitle}>Admin</Text>
-              <Text style={styles.navSubtitle}>Logo, configurazioni, account</Text>
-            </Pressable>
-          )}
+          ))}
         </View>
       </View>
     </ScrollView>
@@ -158,43 +76,19 @@ export default function GestioneSquadra() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24, marginTop: 20, marginHorizontal: 20, color: '#1e293b' },
-  section: { marginBottom: 24, paddingHorizontal: 20 },
-  sectionTitle: { fontSize: 20, fontWeight: '600', marginBottom: 16, color: '#374151' },
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  statItem: {},
+  container: { flex: 1, backgroundColor: '#f5f7fa' },
+  scroll: { padding: 16, paddingBottom: 32 },
+  column: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 16 },
 
-  // 2-per-riga
-  navigationGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  navCard: {
-    width: '48%', // 2 per riga
-    backgroundColor: '#fff',
-    padding: 20,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-    marginBottom: 12,
-  },
-  primaryCard: { borderLeftWidth: 4, borderLeftColor: '#1b7f3b' },
-  secondaryCard: { borderLeftWidth: 4, borderLeftColor: '#2563eb' },
-  tertiaryCard: { borderLeftWidth: 4, borderLeftColor: '#dc2626' },
-  infoCard: { borderLeftWidth: 4, borderLeftColor: '#0ea5e9' },
-  archiveCard: { borderLeftWidth: 4, borderLeftColor: '#7c3aed' },
-  staffCard: { borderLeftWidth: 4, borderLeftColor: '#0f766e' },
-  rosterStaffCard: { borderLeftWidth: 4, borderLeftColor: '#0891b2' },
-  surveysCard: { borderLeftWidth: 4, borderLeftColor: '#ca8a04' },
+  summaryCard: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#e5e9f0', padding: 16, gap: 4 },
+  summaryMain: { fontSize: 18, fontWeight: '800', color: '#1a202c' },
+  summarySub: { fontSize: 13, color: '#64748b' },
 
-  navIcon: { fontSize: 32, marginBottom: 8 },
-  navTitle: { fontSize: 18, fontWeight: 'bold', color: '#1e293b', marginBottom: 4 },
-  navSubtitle: { fontSize: 14, color: '#64748b', textAlign: 'center' },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#e5e9f0', overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 16 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: '#eef2f7' },
+  rowIcon: { fontSize: 26, width: 34, textAlign: 'center' },
+  rowTitle: { fontSize: 17, fontWeight: '700', color: '#1a202c' },
+  rowSub: { fontSize: 13, color: '#64748b', marginTop: 1 },
+  chev: { fontSize: 22, color: '#94a3b8' },
 });

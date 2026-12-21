@@ -108,7 +108,7 @@ File: `app/calendario.tsx`, `app/components/calendario/AllenamentiTab.tsx`,
 
 | ID | Caso | Precondizioni | Passi | Risultato atteso | Ruolo |
 |---|---|---|---|---|---|
-| CAL-01 | Apertura da Home | — | Tocca "📅 Calendario" in Home | Si apre la griglia mensile in cima + selettore Allenamenti/Partite sotto | — |
+| CAL-01 | Apertura dalla barra | — | Tocca «Calendario» nella barra di navigazione | Si apre la griglia mensile in cima + selettore Allenamenti/Partite sotto; nessun tasto indietro, nessun doppio spazio in basso sopra la barra | — |
 | CAL-02 | Tap su un giorno con eventi | Giorno con 1+ eventi | Tocca il giorno nella griglia | Se un solo evento, apre direttamente quello; se più di uno, modale di scelta | — |
 | CAL-03 | Icone/colori/giornata in griglia | Eventi di tipo diverso nel mese | Osserva la griglia mensile | Allenamento = icona 🏃 verde; Partita = icona ⚽ colorata per competizione (stesso colore per la stessa competizione, colori diversi tra competizioni diverse fino a 4); partita senza competizione = grigio neutro; numero giornata in evidenza nella pillola | — |
 | CAL-04 | Stemma-segnaposto sul giorno | Partita con stemma avversario configurato | Osserva il giorno di quella partita nella griglia | Stemma circolare in overlay sull'angolo della cella, più grande delle icone normali | — |
@@ -121,6 +121,27 @@ File: `app/calendario.tsx`, `app/components/calendario/AllenamentiTab.tsx`,
 | CAL-11 | Filtro per competizione (tab Partite) | Più competizioni nel calendario | Seleziona una competizione dal filtro | Solo le partite di quella competizione restano in elenco | Admin/Staff |
 | CAL-12 | Import/Export/Modello Excel (entrambi i tab) | — | Come ROSA-07/08/09 ma per Allenamenti/Partite | Stesso comportamento (anteprima prima di confermare l'import) | Admin (Staff se permesso concesso) |
 | CAL-13 | Regole Under/Over violate in una competizione | Regole configurate per la competizione | Crea/modifica un round con una formazione non conforme (vedi anche PART-xx) | Segnalazione chiara delle violazioni | Admin/Staff |
+
+---
+
+## 4b. Navigazione a quattro sezioni, Oggi, Squadra, Altro (2026-12-21)
+
+File: `app/components/nav/AppShell.tsx`, `app/index.tsx`, `app/altro.tsx`, `app/squadra/index.tsx`.
+
+| ID | Caso | Precondizioni | Passi | Risultato atteso | Ruolo |
+|---|---|---|---|---|---|
+| NAV-01 | Barra sulle quattro sezioni | Utente con squadra | Apri Oggi, Calendario, Squadra, Altro | Barra visibile con le quattro voci, sezione attiva evidenziata; sotto 700 px in basso (icona+etichetta+puntino), da 700 px colonna a sinistra con stemma e nome squadra | Tutti |
+| NAV-02 | Barra assente nei dettagli | — | Apri una scheda giocatore, una partita, Live, Rosa | Nessuna barra | Tutti |
+| NAV-03 | Cambio sezione senza duplicati | — | Tocca ripetutamente una sezione già attiva, poi un'altra e torna | Toccare la sezione attiva non fa nulla; nessuna voce duplicata nello storico (indietro non rimbalza tra le stesse sezioni) | Tutti |
+| NAV-04 | Nessun doppio spazio in basso | Telefono (360 px, o Android con barra gesture) | Scorri fino in fondo a Oggi/Calendario/Squadra/Altro | Ultimo contenuto sopra la barra senza fascia vuota doppia | Tutti |
+| HOME-01 | Prossima partita | Almeno una partita futura non finita | Apri Oggi | Scheda con stemma avversario, «Casa»/«Trasferta» corretto, «tra N giorni», data estesa+ora, luogo, competizione · giornata; tocco apre la partita | Tutti |
+| HOME-02 | Nessuna partita futura | Nessuna partita da oggi in poi | Apri Oggi | «Nessuna partita in programma.» al posto della scheda | Tutti |
+| HOME-03 | Oggi e domani | Allenamento domani | Apri Oggi | Colonna Domani con l'allenamento (ora, luogo); Oggi «Nessun impegno» se vuoto | Tutti |
+| HOME-04 | Mese leggibile su telefono | 360 px, mese con allenamenti e partite | Osserva la griglia | Allenamenti = solo icona; partite = stemma + «14ª»; nessuna sigla tagliata; tocco sul giorno apre l'evento o la scelta | Tutti |
+| HOME-05 | Niente Account/Azioni rapide | — | Apri Oggi | Nessun pulsante Account in alto, nessun blocco «Azioni rapide» | Tutti |
+| ALTRO-01 | Voci per ruolo | — | Apri Altro come Admin, Staff, Giocatore | Admin: Moduli, Tattiche, Archivio, Admin (+Sondaggi se attivi); Staff: senza Admin; Giocatore: senza Moduli, Tattiche, Admin | Tutti |
+| ALTRO-02 | Account ed Esci | — | Apri Altro, tocca «Esci dall'account» | Blocco Account con squadra, email, ruolo; conferma prima di uscire (`window.confirm` su web); annullando resta connesso | Tutti |
+| SQ-01 | Squadra snella | — | Apri Squadra | Riepilogo «N giocatori · età media X anni» + conteggi per ruolo, tre voci (Rosa, Staff, Statistiche), titolo «Squadra» senza freccia indietro | Tutti |
 
 ---
 
@@ -387,3 +408,5 @@ ogni volta che si tocca un flusso di caricamento immagini o un `Picker`.
 - **2026-11-09**: aggiunti LIVE-19 (avviso 2° giallo) e LIVE-20 (fine partita ricalcola le statistiche).
 - **2026-12-21**: Statistiche squadra rifatta (STAT-01/02 riscritti, aggiunti STAT-04..08) e scheda
   giocatore con dettaglio per partita e voto/nota staff (ROSA-12..18).
+- **2026-12-21**: navigazione a quattro sezioni, nuova Home «Oggi», Altro, Squadra snella (sezione 4b:
+  NAV-01..04, HOME-01..05, ALTRO-01..02, SQ-01); CAL-01 aggiornato (niente più bottone in Home).

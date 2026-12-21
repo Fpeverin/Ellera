@@ -39,11 +39,8 @@ export default function Calendario() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Indietro">
-          <Text style={styles.backBtnTxt}>←</Text>
-        </Pressable>
         <TeamLogo size={28} style={{ marginRight: 8 }} />
         <Text style={styles.title}>Calendario</Text>
       </View>
