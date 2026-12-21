@@ -1,7 +1,7 @@
 // app/altro.tsx
 //
-// Quarta sezione della barra: tutto cio' che non e' uso quotidiano (Moduli, Tattiche, Archivio,
-// Sondaggi, Admin) piu' il blocco Account. Voci come righe di lista, non riquadri.
+// Quarta sezione della barra: tutto cio' che non e' uso quotidiano (Archivio, Sondaggi, Admin)
+// piu' il blocco Account. Moduli e Tattiche stanno in Squadra. Voci come righe di lista, non riquadri.
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -42,12 +42,6 @@ export default function Altro() {
   );
 
   const items: Item[] = [
-    ...(!isGiocatore
-      ? [
-          { icon: '📝', title: 'Moduli', subtitle: 'Schemi di gioco', path: '/moduli' },
-          { icon: '📐', title: 'Tattiche', subtitle: 'Strategie e lavagna', path: '/squadra/tattiche' },
-        ]
-      : []),
     { icon: '🗄️', title: 'Archivio', subtitle: 'Storico delle stagioni', path: '/squadra/archivio' },
     ...(surveysEnabled
       ? [{ icon: '📊', title: 'Sondaggi', subtitle: isGiocatore ? 'Rispondi ai sondaggi' : 'Crea e gestisci i sondaggi', path: '/squadra/sondaggi' }]

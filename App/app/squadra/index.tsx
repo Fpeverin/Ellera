@@ -1,4 +1,5 @@
 import { Player } from '@/app/data/players';
+import { useAuth } from '@/app/context/AuthContext';
 import { usePlayers } from '@/app/hooks/usePlayers';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -24,6 +25,8 @@ function getPlayerAge(p: Player): number {
 export default function Squadra() {
   const router = useRouter();
   const { players } = usePlayers();
+  const { membership } = useAuth();
+  const isGiocatore = membership?.role === 'giocatore';
 
   const total = players.length;
   const count = (r: Player['role']) => players.filter((p) => p.role === r).length;
@@ -43,6 +46,12 @@ export default function Squadra() {
     { icon: '📋', title: 'Rosa', subtitle: 'Giocatori, schede, presenze', path: '/squadra/rosa' },
     { icon: '🧑‍⚕️', title: 'Staff', subtitle: 'Tecnico, Sanitario, Dirigenza', path: '/squadra/staffRoster' },
     { icon: '📈', title: 'Statistiche', subtitle: 'Gol, minuti, cartellini, impiego', path: '/squadra/statistiche' },
+    ...(!isGiocatore
+      ? [
+          { icon: '📝', title: 'Moduli', subtitle: 'Schemi di gioco', path: '/moduli' },
+          { icon: '📐', title: 'Tattiche', subtitle: 'Strategie e lavagna', path: '/squadra/tattiche' },
+        ]
+      : []),
   ];
 
   return (

@@ -1051,11 +1051,11 @@ pulsanti e il pulsante Account in alto.
   mostrano solo icona (allenamento) oppure stemma/icona e giornata («14ª») — niente testo tagliato
   («A…»). Da 700 px: ora per gli allenamenti, giornata + avversario per le partite. Il dettaglio sta nel
   tocco sul giorno.
-- **Altro** (`app/altro.tsx`, nuova): righe Moduli, Tattiche (non Giocatore), Archivio, Sondaggi (solo se
+- **Altro** (`app/altro.tsx`, nuova): righe Archivio, Sondaggi (solo se
   attivi, `loadSurveysEnabled`), Admin (solo admin), poi blocco **Account** (squadra, nome, email, ruolo)
   con «Esci dall'account». Conferma con `window.confirm` sul web, `Alert.alert` su nativo (su
   react-native-web `Alert.alert` non fa nulla).
-- **Squadra** (`app/squadra/index.tsx`, snellita): una scheda di riepilogo («30 giocatori · età media 21
+- **Squadra** (`app/squadra/index.tsx`): voci Rosa, Staff, Statistiche, **Moduli**, **Tattiche** (queste due dal 2026-12-21 spostate da Altro; non visibili al Giocatore). Una scheda di riepilogo («30 giocatori · età media 21
   anni» + conteggi per ruolo) e tre voci: Rosa, Staff, Statistiche. Titolo «Squadra» senza freccia
   indietro (`headerBackVisible: false` in `squadra/_layout.tsx`). La Classifica arriverà nel Blocco 4.
 - **Calendario** (`app/calendario.tsx`): tolto il tasto indietro e lo spazio in basso. Il resto (giorno

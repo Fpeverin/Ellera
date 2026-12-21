@@ -6,6 +6,9 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Moduli e Tattiche in Squadra
+- **Spostato**: Moduli e Tattiche non stanno più in «Altro» ma in **Squadra», accanto a Rosa, Staff e Statistiche. Per il Giocatore restano nascosti, come prima.
+
 ### Partite: titolo e riapertura
 - **Corretto**: in trasferta il titolo della partita ora è «Avversario - Ellera», anche per lo staff (prima compariva sempre «Ellera - Avversario»).
 - **Novità**: una partita finita nel Live mostra «Finale» con il cronometro fermo a 90:00, senza Start, Reset e fase.

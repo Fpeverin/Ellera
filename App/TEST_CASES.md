@@ -139,7 +139,7 @@ File: `app/components/nav/AppShell.tsx`, `app/index.tsx`, `app/altro.tsx`, `app/
 | HOME-03 | Oggi e domani | Allenamento domani | Apri Oggi | Colonna Domani con l'allenamento (ora, luogo); Oggi «Nessun impegno» se vuoto | Tutti |
 | HOME-04 | Mese leggibile su telefono | 360 px, mese con allenamenti e partite | Osserva la griglia | Allenamenti = solo icona; partite = stemma + «14ª»; nessuna sigla tagliata; tocco sul giorno apre l'evento o la scelta | Tutti |
 | HOME-05 | Niente Account/Azioni rapide | — | Apri Oggi | Nessun pulsante Account in alto, nessun blocco «Azioni rapide» | Tutti |
-| ALTRO-01 | Voci per ruolo | — | Apri Altro come Admin, Staff, Giocatore | Admin: Moduli, Tattiche, Archivio, Admin (+Sondaggi se attivi); Staff: senza Admin; Giocatore: senza Moduli, Tattiche, Admin | Tutti |
+| ALTRO-01 | Voci per ruolo | — | Apri Altro come Admin, Staff, Giocatore | Admin: Archivio, Admin (+Sondaggi se attivi); Staff: senza Admin; Giocatore: senza Admin (Moduli e Tattiche non compaiono in Altro: stanno in Squadra) | Tutti |
 | ALTRO-02 | Account ed Esci | — | Apri Altro, tocca «Esci dall'account» | Blocco Account con squadra, email, ruolo; conferma prima di uscire (`window.confirm` su web); annullando resta connesso | Tutti |
 | CAL-14 | Contatori Allenamenti chiari | Allenamenti in calendario | Apri Calendario → Allenamenti | Tre numeri etichettati «In stagione», «In questo mese», «Da oggi in poi»; quest'ultimo include un allenamento di oggi | Tutti |
 | CAL-15 | Scheda allenamento con giorno | — | Osserva l'elenco Prossimi | Ogni scheda mostra «Martedì 22 dicembre», ora e luogo (non la data AAAA-MM-GG) | Tutti |
@@ -151,7 +151,7 @@ File: `app/components/nav/AppShell.tsx`, `app/index.tsx`, `app/altro.tsx`, `app/
 | LIVE-20 | Titolo partita in trasferta | Partita con homeAway TRASFERTA | Apri la partita come Staff/Admin | Titolo «Avversario - Ellera» (in casa «Ellera - Avversario»); griglia 4 riquadri anche se la partita è già iniziata o finita | Staff/Admin |
 | LIVE-21 | Live a partita finita | Partita con status FINISHED | Apri Live | «🔴 Finale», cronometro 90:00, nessun Start/Reset/fase; compare «🔓 Riapri partita» (non premerlo sui dati reali) | Staff/Admin |
 | LIVE-22 | Riapri partita | Partita finita | Premi «Riapri partita», poi «Termina/aggiorna» e Conferma | Stato torna «2° tempo · In pausa», cronometro 90:00 fermo, Start/Reset/«Fine partita»; risultato invariato; «Termina» di nuovo la riporta a FINISHED. Verificato 2026-12-21 su Padule 2-0 Ellera (Coppa). | Staff/Admin |
-| SQ-01 | Squadra snella | — | Apri Squadra | Riepilogo «N giocatori · età media X anni» + conteggi per ruolo, tre voci (Rosa, Staff, Statistiche), titolo «Squadra» senza freccia indietro | Tutti |
+| SQ-01 | Squadra snella | — | Apri Squadra | Riepilogo «N giocatori · età media X anni» + conteggi per ruolo, voci Rosa, Staff, Statistiche, Moduli, Tattiche (le ultime due non per il Giocatore), titolo «Squadra» senza freccia indietro | Admin/Staff: 5 voci; Giocatore: 3 voci |
 
 ---
 
