@@ -11,6 +11,8 @@ type TimerCtx = {
   pause: () => void;
   reset: () => void;
   nextPhase: () => void;
+  /** Riporta il cronometro in una fase precisa, FERMO (usato da «Riapri partita», 2026-12-21). */
+  reopenAt: (phase: MatchPhase, seconds: number) => void;
   formatTime: (seconds: number) => string;
   timerActive: boolean;
   computedMinutePlusOne: () => number;
@@ -45,6 +47,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     else if (phase === 'SECOND_HALF') { setPhase('FULL_TIME'); setTime(90 * 60); setIsRunning(false); }
   };
 
+  const reopenAt = (p: MatchPhase, seconds: number) => { setPhase(p); setTime(seconds); setIsRunning(false); };
+
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60).toString().padStart(2, '0');
     const s = (sec % 60).toString().padStart(2, '0');
@@ -54,7 +58,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<TimerCtx>(() => ({
     time, phase, isRunning,
-    start, pause, reset, nextPhase,
+    start, pause, reset, nextPhase, reopenAt,
     formatTime, timerActive, computedMinutePlusOne,
   }), [time, phase, isRunning, timerActive]);
 

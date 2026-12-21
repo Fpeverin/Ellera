@@ -6,6 +6,11 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Partite: titolo e riapertura
+- **Corretto**: in trasferta il titolo della partita ora è «Avversario - Ellera», anche per lo staff (prima compariva sempre «Ellera - Avversario»).
+- **Novità**: una partita finita nel Live mostra «Finale» con il cronometro fermo a 90:00, senza Start, Reset e fase.
+- **Novità**: il pulsante **Riapri partita** riporta la partita in 2° tempo, in pausa a 90', per correggere un evento o riprendere il cronometro. Il risultato resta quello salvato; «Termina/aggiorna» la chiude di nuovo.
+
 ### Calendario più chiaro
 - **Novità**: negli allenamenti ogni scheda mostra il giorno («Martedì 22 dicembre»), l'ora e il luogo.
 - **Novità**: i prossimi allenamenti sono raggruppati per settimana. Se ce ne sono altri oltre le prime tre settimane, un pulsante li mostra.

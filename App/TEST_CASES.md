@@ -148,6 +148,9 @@ File: `app/components/nav/AppShell.tsx`, `app/index.tsx`, `app/altro.tsx`, `app/
 | CAL-18 | Menu Gestisci Allenamenti | Admin | Tocca «⚙️ Gestisci» | Foglio con Crea settimana ideale, Esporta, Importa, Scarica modello, e in rosso in fondo «Elimina tutti»; Staff senza permesso Excel non vede le tre voci Excel; ogni voce apre la sua finestra, «Elimina tutti» chiede conferma | Admin/Staff |
 | CAL-19 | Menu Gestisci Partite | Admin | Tocca «⚙️ Gestisci» con «Tutte le competizioni» e poi con una competizione scelta | Con «Tutte»: Crea calendario competizione, Excel, Rimuovi competizione/tutte (rossi); con una competizione compaiono anche Regole e Squadre | Admin/Staff |
 | CAL-20 | Giocatore senza gestione | — | Apri il Calendario come Giocatore | Nessuna barra «＋ Nuovo…/Gestisci», nessun cestino; elenchi e griglia consultabili | Giocatore |
+| LIVE-20 | Titolo partita in trasferta | Partita con homeAway TRASFERTA | Apri la partita come Staff/Admin | Titolo «Avversario - Ellera» (in casa «Ellera - Avversario»); griglia 4 riquadri anche se la partita è già iniziata o finita | Staff/Admin |
+| LIVE-21 | Live a partita finita | Partita con status FINISHED | Apri Live | «🔴 Finale», cronometro 90:00, nessun Start/Reset/fase; compare «🔓 Riapri partita» (non premerlo sui dati reali) | Staff/Admin |
+| LIVE-22 | Riapri partita | Partita finita | Premi «Riapri partita», poi «Termina/aggiorna» e Conferma | Stato torna «2° tempo · In pausa», cronometro 90:00 fermo, Start/Reset/«Fine partita»; risultato invariato; «Termina» di nuovo la riporta a FINISHED. Verificato 2026-12-21 su Padule 2-0 Ellera (Coppa). | Staff/Admin |
 | SQ-01 | Squadra snella | — | Apri Squadra | Riepilogo «N giocatori · età media X anni» + conteggi per ruolo, tre voci (Rosa, Staff, Statistiche), titolo «Squadra» senza freccia indietro | Tutti |
 
 ---

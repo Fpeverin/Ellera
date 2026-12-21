@@ -96,6 +96,14 @@ Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' d
   Il calcolo dei colori invece normalizza gia' gli spazi. Da decidere se normalizzare (trim) ovunque.
 - «Campionato · 28ª gi…» tagliato nella scheda partita a 360 px (`MatchEventCard`): da sistemare con la pagina Partita (Blocco 3).
 
+## Stato Blocco 3 — Partita, Live (2026-12-21, non ancora pubblicato)
+
+- Fatto: titolo partita in trasferta («Terni Fc - Ellera») anche nel ramo staff/admin; Live a partita finita mostra «Finale», 90:00 fermo,
+  niente Start/Reset, e «Riapri partita» (`TimerContext.reopenAt`). Verificato dal vero in sola lettura su una partita finita (20/12);
+  «Riapri» verificato il 2026-12-21 su Coppa Padule 2-0 Ellera (non c'era ancora un'amichevole finita): riapre e poi si ri-termina senza perdere dati.
+- Non fatto (servono indicazioni precise da Francesco): Rosa filtri/menu «⋯», azioni sulle righe dello Staff, verifica Archivio «34 partite» vs 14.
+- Dato sporco (non toccato): filtro competizione con «Amichevole» in due varianti (uno spazio finale).
+
 ## Trappole scoperte
 
 - **Gol e lato storico**: nelle partite create prima della correzione casa/trasferta (2026-10) `goals[].team` puo' essere invertito.

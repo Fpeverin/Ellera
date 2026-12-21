@@ -101,7 +101,7 @@ export default function LivePartita() {
   // TIMER (context esistente)
   const {
     time, phase, isRunning,
-    start, pause, reset, nextPhase,
+    start, pause, reset, nextPhase, reopenAt,
     formatTime, timerActive, computedMinutePlusOne,
   } = useTimer();
 
@@ -437,6 +437,23 @@ export default function LivePartita() {
     await persistReset();
     await setStartedRemote(matchId!, false);
     setStartedOnce(false);
+  };
+  /** «Riapri partita» (2026-12-21): una partita finita torna in corso, FERMA a 90' nel 2° tempo, così
+   * si può correggere un evento o riprendere il cronometro con Start. Il risultato resta quello di
+   * prima e viene riscritto alla prossima «Termina». Non c'è conferma: è reversibile. */
+  const handleReopen = async () => {
+    try {
+      setFinishBusy(true);
+      await patchEventData(matchId!, { status: null });
+      const now = nowMs();
+      await savePersistTimer({ running: false, startAt: now - 90 * 60 * 1000, pausedAccum: 0, lastPausedAt: now });
+      reopenAt('SECOND_HALF', 90 * 60);
+      setIsFinished(false);
+    } catch {
+      Alert.alert('Errore', 'Impossibile riaprire la partita. Riprova.');
+    } finally {
+      setFinishBusy(false);
+    }
   };
   // Ogni transizione di fase aggiorna il cronometro persistente in modo esplicito (mai tramite un
   // effect legato a `isRunning`: quello stato vive nel TimerContext globale — montato una volta
@@ -1392,10 +1409,11 @@ export default function LivePartita() {
           </View>
 
           <View style={styles.timerSection}>
-            <Text style={styles.timerDisplay}>{clockToShow}</Text>
+            <Text style={styles.timerDisplay}>{isFinished ? '90:00' : clockToShow}</Text>
             <View style={styles.phaseIndicator}>
               <Text style={styles.phaseText}>
-                {phase === 'PRE_MATCH' ? '⚪ Pre-partita'
+                {isFinished ? '🔴 Finale'
+                  : phase === 'PRE_MATCH' ? '⚪ Pre-partita'
                   : phase === 'FIRST_HALF' ? '🟢 1° tempo'
                   : phase === 'HALF_TIME' ? '🟡 Intervallo'
                   : phase === 'SECOND_HALF' ? '🟢 2° tempo'
@@ -1422,7 +1440,16 @@ export default function LivePartita() {
         </View>
 
         {/* CONTROLLI TIMER */}
-        {!readOnly && (
+        {!readOnly && isFinished && (
+        <View style={styles.timerControls}>
+          <Pressable style={[styles.controlButton, styles.primaryButton]} onPress={handleReopen}>
+            <Text style={styles.controlButtonIcon}>🔓</Text>
+            <Text style={styles.controlButtonText}>Riapri partita</Text>
+          </Pressable>
+        </View>
+        )}
+
+        {!readOnly && !isFinished && (
         <View style={styles.timerControls}>
           {phase !== 'FULL_TIME' && (
             <Pressable

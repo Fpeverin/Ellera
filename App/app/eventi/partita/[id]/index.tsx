@@ -102,6 +102,8 @@ export default function PartitaIndexChooser() {
     );
   }
 
+  const staffHomeAway = (event as any)?.homeAway as 'CASA' | 'TRASFERTA' | undefined;
+  const staffOpponent = event?.opponent || 'Avversario';
   const compLabel = (event as any)?.competition
     ? `${(event as any).competition}${(event as any)?.giornata ? ` · ${(event as any).giornata}ª giornata` : ''}`
     : (event as any)?.giornata
@@ -115,7 +117,7 @@ export default function PartitaIndexChooser() {
           <Pressable style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Indietro">
             <Text style={styles.backBtnTxt}>←</Text>
           </Pressable>
-          <Text style={styles.title}>Ellera{event?.opponent ? ` - ${event.opponent}` : ''}</Text>
+          <Text style={styles.title}>{staffHomeAway === 'TRASFERTA' ? `${staffOpponent} - Ellera` : `Ellera - ${staffOpponent}`}</Text>
           <TeamLogo size={28} />
         </View>
         {(event?.date || event?.time || compLabel) && (

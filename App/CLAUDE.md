@@ -1079,6 +1079,15 @@ pulsanti e il pulsante Account in alto.
   - Helper date in italiano: `app/utils/dateLabels.ts` (`longDateLabel`, `weekStartYMD`, `weekRangeLabel`, `toYMD`).
   - Trappola: le voci del menu usano i gestori Excel dichiarati più su nel componente; `manageItems` va definito DOPO di essi
     (un `const` usato prima della dichiarazione dà errore a runtime).
+- **Partita, titolo e Live a fine partita (Blocco 3, 2026-12-21)**:
+  - Titolo della pagina partita (staff/admin e Giocatore): in trasferta «Avversario - Ellera», in casa «Ellera - Avversario».
+  - Live con partita **finita** (`status === 'FINISHED'`): titolo fase «🔴 Finale», cronometro fisso a 90:00, niente Start/Reset/fase;
+    compare **«🔓 Riapri partita»**: rimuove `status` (torna in corso), riporta il cronometro a 90' **fermo** nel 2° tempo
+    (`TimerContext.reopenAt`, `handleReopen` in `live.tsx`), così si può correggere un evento o riprendere con Start.
+    Il risultato resta quello di prima e viene riscritto alla prossima «Termina».
+  - Verificato dal vero il 2026-12-21 su Coppa «Padule 2-0 Ellera» (26/08, nessuna amichevole era ancora finita): riapre in 2° tempo a 90:00
+    fermo, il risultato resta (`resultText` non viene toccato), poi «Termina» di nuovo riporta a FINISHED con gli stessi dati. Backup in
+    `App/logs/backup-riapri-test-2026-12-21-padule-coppa.json`; `match_live.timer_state` riportato a null dopo il test.
 - Nessuna route rinominata: `/squadra/rosa`, `/moduli`, `/squadra/archivio`, ecc. restano come prima.
 - Le diciture «Gestione Squadra»/«Azioni rapide» rimaste nei commenti dei file sono storiche.
 
