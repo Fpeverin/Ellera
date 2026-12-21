@@ -408,6 +408,25 @@ ogni volta che si tocca un flusso di caricamento immagini o un `Picker`.
 
 ---
 
+## 21. Oggi per lo staff, infortuni, scheda partita, promemoria convocati (2026-12-21)
+
+File: `app/index.tsx`, `app/components/home/StaffPanels.tsx`, `app/data/staffSummary.ts`, `app/utils/injuries.ts`,
+`app/utils/matchReport.ts`, `app/eventi/partita/[id]/live.tsx`, `supabase/34_schema_convocazione_reminder.sql`.
+
+| ID | Caso | Precondizioni | Passi | Risultato atteso | Ruolo |
+|---|---|---|---|---|---|
+| HOME-06 | Riquadro «Da controllare» | Almeno una proposta gol/cartellino in attesa, o una modifica anagrafica in attesa, o una risposta sondaggio negli ultimi 7 giorni | Apri Oggi come Staff/Admin | Riquadro con una riga per ogni voce non zero e il totale a destra del titolo; «Niente in sospeso.» se tutto è zero | Admin/Staff |
+| HOME-07 | «Da controllare» nascosto al Giocatore | — | Apri Oggi come Giocatore | Nessuno dei due riquadri (Da controllare, Infortuni) compare | Giocatore |
+| HOME-08 | Tocco su una voce di «Da controllare» | Almeno una voce | Tocca una riga | Apre la sezione corrispondente. **Nota**: la voce proposte porta a Calendario (non direttamente alla partita) e le modifiche anagrafiche alla Rosa — da rifinire se serve un salto più preciso | Admin/Staff |
+| INF-01 | Infortunio attivo in Oggi | Giocatore con almeno un allenamento consecutivo «infortunato»/«differenziato» che arriva fino all'ultimo allenamento in calendario | Apri Oggi come Staff | Riga con nome, tipologia (o «Tipologia non specificata»), stato e «da N allenamenti (dal GG/MM)»; tocco apre la scheda giocatore | Admin/Staff |
+| INF-02 | Infortunio chiuso | Striscia interrotta da un allenamento «presente» | Apri Oggi | Il giocatore non compare nel riquadro Infortuni | Admin/Staff |
+| INF-03 | Nessun infortunio | Nessuna striscia attiva | Apri Oggi | «Nessun giocatore con una striscia di allenamenti in corso.» | Admin/Staff |
+| LIVE-23 | Scheda partita (PDF/stampa) | Partita con gol/cambi/cartellini registrati | Apri Live, tocca «📄 Scheda partita» (visibile solo a partita finita) | Si apre la stampa/condivisione con risultato, data/ora/luogo/competizione, durata, cronologia ordinata per minuto (⚽ gol, 🔁 cambi, 🟨/🟥 cartellini) | Staff/Admin |
+| LIVE-24 | Scheda partita senza eventi | Partita finita senza eventi | Tocca «📄 Scheda partita» | Scheda con «Nessun evento registrato.» e il risultato | Staff/Admin |
+| NOT-01 | Promemoria convocati la sera prima | **SQL 34 applicato** (non ancora fatto) + partita di domani con convocazione e giocatori con push token | Attendi le 19:00 (ora di Roma) del giorno prima | Notifica «Convocazione per domani» ai convocati con token; una sola volta per partita (`convocazioneReminderSentOn`) | Sistema |
+
+---
+
 ## Changelog di questo documento
 
 - **2026-10-01**: creazione iniziale — prima stesura di tutte le sezioni, basata sullo stato
@@ -422,3 +441,5 @@ ogni volta che si tocca un flusso di caricamento immagini o un `Picker`.
   NAV-01..04, HOME-01..05, ALTRO-01..02, SQ-01); CAL-01 aggiornato (niente più bottone in Home).
 - **2026-12-21**: Calendario, liste (Blocco 2b): contatori spiegati, giorno della settimana, prossimi per settimana,
   passati chiusi, menu «Gestisci» (CAL-14..20).
+- **2026-12-21**: sezione 21 — riquadri Oggi per lo staff (HOME-06..08), infortuni attivi (INF-01..03), scheda
+  partita (LIVE-23..24), promemoria convocati (NOT-01, SQL 34 non ancora applicato).

@@ -25,6 +25,8 @@ import { findTeamLogoForOpponent } from '../../../data/competitionTeams';
 import { loadConvocazione, saveConvocatiPlayerIds } from '../../../data/convocazione';
 import { isHomeEvent, loadEvents, patchEventData } from '../../../data/events';
 import { loadOrgLogoUrl, opponentLogoUrlFromPath } from '../../../data/organization';
+import { buildMatchReportHtml } from '../../../utils/matchReport';
+import { printOrShareHtml } from '../../../utils/webExport';
 import {
   CardItem,
   GoalItem,
@@ -216,6 +218,8 @@ export default function LivePartita() {
   // a mano quando nessuno ha usato il cronometro (richiesta di Francesco dopo la prima partita,
   // 2026-08-23): senza, le statistiche userebbero sempre 90' fissi anche per una gara più corta.
   const [matchDurationInput, setMatchDurationInput] = useState('90');
+  // Data/ora/luogo/competizione dell'evento, per la scheda partita (caricati insieme al nome squadre).
+  const [eventMeta, setEventMeta] = useState<{ date?: string; time?: string; location?: string; competition?: string; giornata?: string }>({});
   const [finishError, setFinishError] = useState<string>('');
 
   // Regole di partecipazione (Under/Over) della competizione di questa partita
@@ -288,6 +292,13 @@ export default function LivePartita() {
         }
 
         if (ev?.status === 'FINISHED') setIsFinished(true);
+        setEventMeta({
+          date: ev?.date,
+          time: ev?.time,
+          location: ev?.location,
+          competition: (ev as any)?.competition,
+          giornata: (ev as any)?.giornata,
+        });
 
         const savedDuration = (ev as any)?.matchDurationMinutes;
         if (typeof savedDuration === 'number' && savedDuration > 0) {
@@ -438,6 +449,30 @@ export default function LivePartita() {
     await setStartedRemote(matchId!, false);
     setStartedOnce(false);
   };
+  /** «Scheda partita» (2026-12-21): risultato, cronologia di gol/cambi/cartellini, da stampare o condividere. */
+  const exportMatchReport = async () => {
+    try {
+      const duration = Math.round(Number(matchDurationInput));
+      await printOrShareHtml(buildMatchReportHtml({
+        homeName,
+        awayName,
+        scoreHome,
+        scoreAway,
+        date: eventMeta.date,
+        time: eventMeta.time,
+        location: eventMeta.location,
+        competition: eventMeta.competition,
+        giornata: eventMeta.giornata,
+        durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : undefined,
+        goals: goals.map((g) => ({ minute: g.minute, team: g.team, scorer: g.scorer })),
+        subs: subs.map((s) => ({ minute: s.minute, team: s.team, outName: s.outName, inName: s.inName })),
+        cards: cards.map((c) => ({ minute: c.minute, team: c.team, color: c.color, playerName: c.playerName, auto: c.autoFromSecondYellow })),
+      }));
+    } catch (e) {
+      Alert.alert('Errore', 'Impossibile preparare la scheda partita.');
+    }
+  };
+
   /** «Riapri partita» (2026-12-21): una partita finita torna in corso, FERMA a 90' nel 2° tempo, così
    * si può correggere un evento o riprendere il cronometro con Start. Il risultato resta quello di
    * prima e viene riscritto alla prossima «Termina». Non c'è conferma: è reversibile. */
@@ -1445,6 +1480,10 @@ export default function LivePartita() {
           <Pressable style={[styles.controlButton, styles.primaryButton]} onPress={handleReopen}>
             <Text style={styles.controlButtonIcon}>🔓</Text>
             <Text style={styles.controlButtonText}>Riapri partita</Text>
+          </Pressable>
+          <Pressable style={[styles.controlButton, styles.secondaryButton]} onPress={exportMatchReport}>
+            <Text style={styles.controlButtonIcon}>📄</Text>
+            <Text style={styles.controlButtonText}>Scheda partita</Text>
           </Pressable>
         </View>
         )}

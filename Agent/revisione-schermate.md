@@ -104,6 +104,21 @@ Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' d
 - Non fatto (servono indicazioni precise da Francesco): Rosa filtri/menu «⋯», azioni sulle righe dello Staff, verifica Archivio «34 partite» vs 14.
 - Dato sporco (non toccato): filtro competizione con «Amichevole» in due varianti (uno spazio finale).
 
+## Stato funzioni nuove (2026-12-21, non ancora pubblicato)
+
+- Fatto e verificato con `tsc`, `test-match-stats` (17), `test-injuries-report` (11, nuovo) e `expo export -p web`:
+  riquadro «Da controllare» e «Infortuni» in Oggi (solo staff); scheda partita stampabile da Live a fine partita;
+  backup in sola lettura (`App/scripts/backup-supabase.js`, eseguito il 2026-12-21); documentazione in `App/CLAUDE.md`
+  e `App/TEST_CASES.md` (sezione 21).
+- Da verificare dal vero: riquadri Oggi con dati reali, scheda partita su telefono, anteprima della stampa su Android.
+- Fatto il 2026-12-21: applicata `App/supabase/34_schema_convocazione_reminder.sql` al database (promemoria convocati la
+  sera prima, job attivo). Backup completo in `App/logs/backups/2026-12-21_1617/` (171 file).
+- Problema aperto: la tabella `player_edit_requests` non esiste nel database (script 9 mai applicato). Da decidere con
+  Francesco se applicare lo script 9 (DDL, serve OK).
+- Da rifinire: il tocco su «Proposte» in Oggi porta a Calendario e quello su «Modifiche anagrafiche» a Rosa, non direttamente
+  alla voce da approvare.
+- Non ancora fatto (blocco 4): Classifica. TuttoCampo ha risposto 429 durante il test; la sync attuale non legge la classifica.
+
 ## Trappole scoperte
 
 - **Gol e lato storico**: nelle partite create prima della correzione casa/trasferta (2026-10) `goals[].team` puo' essere invertito.

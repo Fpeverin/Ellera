@@ -1631,6 +1631,40 @@ sotto-sezione Configurazioni, costruito insieme al resto dei Sondaggi (vedi sezi
 tra utenti" più sotto). Non è un permesso Staff-vs-Admin come sopra, ma un on/off globale — già
 esistente, nessuna modifica necessaria in questo giro.
 
+## Oggi per lo staff, infortuni, scheda partita, promemoria convocati — 2026-12-21
+
+Blocco 4 "funzioni nuove" delle decisioni di design (vedi `Agent/revisione-schermate.md`). Casi di test:
+TEST_CASES.md sezione 21 (HOME-06..08, INF-01..03, LIVE-23..24, NOT-01).
+
+- **Riquadro «Da controllare» in Oggi** (solo Staff/Admin, `app/components/home/StaffPanels.tsx`): conteggi
+  di proposte gol/cartellino in attesa (`match_event_proposals`), modifiche anagrafiche in attesa
+  (`player_edit_requests`) e risposte sondaggio degli ultimi 7 giorni (`survey_responses`). Solo conteggi
+  (`head: true`) da `app/data/staffSummary.ts`. Le rotte di tocco sono approssimative (Calendario e Rosa).
+- **Riquadro «Infortuni» in Oggi**: infortuni attivi ricavati dagli allenamenti con la stessa regola della
+  scheda giocatore (`app/utils/injuries.ts`, funzione pura, testata). Una striscia è attiva se arriva
+  all'ultimo allenamento in calendario. Tipologia da `player_injury_types` (`loadAllInjuryTypes` in
+  `playerMedia.ts`, una query per tutta la squadra). Nessuna data di rientro: non esiste nei dati.
+- **Scheda partita** (Live, bottone «📄 Scheda partita», visibile solo a partita finita e a Staff/Admin):
+  `app/utils/matchReport.ts` genera l'HTML (risultato, meta, durata, cronologia di gol/cambi/cartellini
+  ordinata per minuto) e lo passa a `printOrShareHtml`. Usa solo dati della partita: nessun voto o nota
+  dello staff. Per i cambi senza squadra registrata la riga non indica il lato.
+- **Promemoria convocati la sera prima** (`supabase/34_schema_convocazione_reminder.sql`): funzione
+  `send_convocazione_reminders()` + job pg_cron orario. Agisce solo alle 19 ora di Roma, per le partite di
+  domani con convocazione salvata (`match_live.convocazione.playerIds`), con push ai giocatori che hanno un
+  `push_token`. Marca la partita in `events.data.convocazioneReminderSentOn` per non inviare due volte.
+  **Stato 2026-12-21: applicato al database** (migrazione `convocazione_reminder`, job `send_convocazione_reminders`
+  attivo, orario `0 * * * *`). Dipende dallo script 22 (pg_cron e pg_net attivi). Non ancora verificato dal vero
+  alle 19: il primo invio effettivo sarà per le partite di domani dopo quell'ora.
+- **Backup** (`App/scripts/backup-supabase.js`): sola lettura. Scarica le tabelle della squadra in JSON e i
+  file (foto, allegati, stemmi, anteprime) in `App/logs/backups/AAAA-MM-GG_HHMM/`. Esclude codici invito e
+  push token. Legge le credenziali da `.env.sync-tuttocampo.local` senza stamparle. Eseguito il 2026-12-21:
+  171 file scaricati e tabelle salvate in `App/logs/backups/2026-12-21_1617/`. Il primo tentativo (`_1614`) era
+  incompleto (due nomi file con `:` non validi su Windows, ora sanificati) — va ignorato.
+- **Problema aperto (2026-12-21)**: la tabella `player_edit_requests` (script `9_schema_player_edits.sql`) **non esiste**
+  nel database. Il codice di `app/data/playerEdits.ts` la usa, quindi la funzione «modifiche anagrafiche proposte da un
+  Giocatore» non può funzionare in produzione finché lo script non viene applicato. Il riquadro «Da controllare» in Oggi
+  conta questa voce come 0 senza bloccare le altre.
+
 ## Convenzione script SQL (`App/supabase/`)
 
 Ogni file è numerato con l'ordine in cui va eseguito nell'SQL Editor di Supabase (`1_schema.sql`,

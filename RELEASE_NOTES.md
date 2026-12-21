@@ -6,6 +6,17 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Oggi per lo staff: cosa c'è da controllare, infortuni
+- **Novità**: in **Oggi**, lo staff vede il riquadro **Da controllare**: proposte di gol o cartellino in attesa, modifiche anagrafiche proposte dai giocatori e risposte ai sondaggi degli ultimi 7 giorni. Se non c'è niente, lo dice.
+- **Novità**: il riquadro **Infortuni** elenca i giocatori con allenamenti consecutivi da infortunato o in lavoro differenziato, con tipologia, stato e da quanti allenamenti. Tocca un nome per aprire la sua scheda. La data di rientro non c'è: non viene registrata da nessuna parte.
+- **Corretto**: le modifiche alla propria scheda proposte dai giocatori ora hanno la tabella dove essere salvate; prima mancava nel database.
+
+### Scheda partita stampabile
+- **Novità**: a partita finita, nel Live compare **📄 Scheda partita**. Apre la stampa (o la condivisione su telefono) con risultato, data, ora, luogo, competizione, durata e la cronologia di gol, cambi e cartellini in ordine di minuto.
+
+### Promemoria ai convocati
+- **Novità**: la sera prima di una partita, alle 19, i giocatori convocati ricevono una notifica con l'avversario, l'ora e il luogo. Ogni partita viene segnalata una sola volta.
+
 ### Moduli e Tattiche in Squadra
 - **Spostato**: Moduli e Tattiche non stanno più in «Altro» ma in **Squadra», accanto a Rosa, Staff e Statistiche. Per il Giocatore restano nascosti, come prima.
 

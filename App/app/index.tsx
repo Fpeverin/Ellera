@@ -9,6 +9,11 @@ import { opponentLogoUrlFromPath } from './data/organization';
 import { registerPushTokenForCurrentUser } from './data/pushNotify';
 import MonthCalendarGrid from './components/MonthCalendarGrid';
 import TeamLogo from './components/TeamLogo';
+import { InjuriesCard, ToCheckCard } from './components/home/StaffPanels';
+import { loadAllInjuryTypes } from './data/playerMedia';
+import { loadStaffSummary, StaffSummary } from './data/staffSummary';
+import { usePlayers } from './hooks/usePlayers';
+import { activeInjuriesForPlayers } from './utils/injuries';
 import { buildCompetitionColorMap, eventColor, eventFullLabel, eventIcon } from './utils/eventDisplay';
 import { scheduleEventReminders } from './utils/eventReminders';
 
@@ -53,6 +58,19 @@ export default function Oggi() {
   const { membership } = useAuth();
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const isStaff = membership?.role === 'admin' || membership?.role === 'staff';
+  const { players } = usePlayers();
+  const [staffSummary, setStaffSummary] = useState<StaffSummary | null>(null);
+  const [injuryTypes, setInjuryTypes] = useState<Record<string, string>>({});
+
+  // Infortuni attivi: derivati dalle presenze agli allenamenti (stessa regola della scheda giocatore).
+  const injuries = useMemo(() => {
+    if (!isStaff) return [];
+    const trainings = events
+      .filter((ev) => ev.type === 'ALLENAMENTO')
+      .map((ev) => ({ date: ev.date, time: ev.time, presenze: (ev as any).presenze as Record<string, unknown> | undefined }));
+    return activeInjuriesForPlayers(trainings, players.map((p) => ({ id: p.id, name: p.name })));
+  }, [events, players, isStaff]);
 
   const refreshEvents = async () => {
     const list = await loadEvents();
@@ -62,6 +80,10 @@ export default function Oggi() {
         parseYMDTimeLocal(b.date, b.time || '00:00').getTime(),
     );
     setEvents(list);
+    if (isStaff) {
+      loadStaffSummary().then(setStaffSummary).catch((e) => console.warn('Riepilogo staff non disponibile', e));
+      loadAllInjuryTypes().then(setInjuryTypes).catch((e) => console.warn('Tipologie infortuni non disponibili', e));
+    }
     // Promemoria push (locali, solo giocatori): un avviso alle 09:00 del
     // giorno stesso per ogni allenamento/partita in calendario.
     if (membership?.role === 'giocatore') {
@@ -184,6 +206,15 @@ export default function Oggi() {
             <View style={styles.nextEmpty}>
               <Text style={styles.nextEmptyText}>Nessuna partita in programma.</Text>
             </View>
+          )}
+
+          {isStaff && (
+            <>
+              <Text style={styles.sectionTitle}>Da controllare</Text>
+              <ToCheckCard summary={staffSummary} />
+              <Text style={styles.sectionTitle}>Infortuni</Text>
+              <InjuriesCard injuries={injuries} injuryTypes={injuryTypes} />
+            </>
           )}
 
           <Text style={styles.sectionTitle}>Oggi e domani</Text>

@@ -122,6 +122,19 @@ export async function loadInjuryTypes(playerId: string): Promise<Record<string, 
   return map;
 }
 
+/** Tutte le tipologie della squadra in una sola chiamata. Chiave: `${playerId}|${injuryKey}`. */
+export async function loadAllInjuryTypes(): Promise<Record<string, string>> {
+  const orgId = getCurrentOrgId();
+  const { data, error } = await supabase
+    .from('player_injury_types')
+    .select('player_id, injury_key, type')
+    .eq('org_id', orgId);
+  if (error) throw error;
+  const map: Record<string, string> = {};
+  for (const row of data ?? []) map[`${row.player_id}|${row.injury_key}`] = row.type ?? '';
+  return map;
+}
+
 export async function setInjuryType(playerId: string, injuryKey: string, type: string): Promise<void> {
   const orgId = getCurrentOrgId();
   const { error } = await supabase
