@@ -4,6 +4,21 @@ Storia delle modifiche rilasciate, la più recente in cima, raggruppate per data
 
 L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Android (OTA) e per la webapp.
 
+## 2026-12-21
+
+### Statistiche squadra più chiare
+- **Corretto**: intestazioni e numeri della tabella erano sfalsati; ora sono sempre allineati, anche su telefono.
+- **Novità**: si ordina toccando il titolo di una colonna (predefinito: minuti) e toccando un giocatore si apre la sua scheda.
+- **Novità**: i gol subiti dai portieri hanno una colonna propria ("Subiti") invece di un numero negativo nei gol; legenda sotto la tabella per Titolare, Panchina, Non conv., Entrato, Uscito.
+- **Novità**: stesso calcolo della scheda giocatore, così i numeri coincidono. Chi è entrato a partita in corso non risulta più "non convocato" per quella partita.
+- **Corretto**: titolo della pagina "Statistiche".
+
+### Scheda giocatore rifatta
+- **Novità**: intestazione compatta con presenze, minuti, gol (o subiti per i portieri), gialli e rossi; altezza e peso una sola volta.
+- **Novità**: ogni partita si apre e mostra se ha giocato da titolare o subentrando, i minuti, la maglia, i gol e i cartellini col minuto.
+- **Novità**: foto, nome e dati anagrafici stanno dietro il pulsante "Modifica".
+- **Novità (solo Staff e Admin)**: voto da 1 a 10 anche con mezzi voti e nota per ogni partita. I giocatori non li vedono, e non compaiono in stampe ed esportazioni.
+
 ## 2026-11-09
 
 ### Live: errori sui cartellini non bloccano più le sostituzioni

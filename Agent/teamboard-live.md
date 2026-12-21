@@ -19,6 +19,7 @@ Aggiornato 2026-11-09. Dettaglio per funzione: `App/CLAUDE.md` e `App/TEST_CASES
 
 ## Statistiche e fine partita (decisione 2026-11-09)
 - Le statistiche (squadra, scheda giocatore, archivio) NON leggono `match_live`: usano la **copia** di gol/cambi/cartellini nell'evento (`events.data.goals/subs/cards`) più `match_live.lineup` per i titolari e `matchDurationMinutes` per i minuti. La copia si riscrive solo con "Termina partita" / "Termina/aggiorna partita senza cronometro" (`finalizeMatchAndSave`), che per richiesta esplicita dell'utente **ricalcolano sempre tutto** e rileggono i dati veri da Supabase, non lo stato della schermata.
+- Dal 2026-12-21 il calcolo per partita sta in un solo modulo, `App/app/data/matchStats.ts` (usato da Statistiche squadra e scheda giocatore, caricamento in `matchStatsLoader.ts`). Non filtra i gol per `team`: i dati storici hanno il lato invertito. Dettagli in `Agent/revisione-schermate.md`.
 - Modificare gli eventi di una partita già terminata non aggiorna le statistiche finché non si preme uno dei due pulsanti. Quando si correggono dati a mano via script, riallineare anche la copia nell'evento (vedi `App/CLAUDE.md`, sezione 2026-11-09).
 - Il secondo giallo chiede conferma ("Sì, espelli") in Live e nell'inserimento manuale; avviso inline nel modale, non un secondo Modal (iOS).
 

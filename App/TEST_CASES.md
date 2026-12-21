@@ -69,8 +69,15 @@ File: `app/squadra/rosa.tsx`, `app/hooks/usePlayers.ts`, `app/components/AddPlay
 | ROSA-07 | Esporta rosa in Excel | — | "Esporta Excel" | File scaricato con attivi ed ex in fogli/sezioni distinte | Admin (Staff se il permesso è concesso, vedi ADMIN-xx) |
 | ROSA-08 | Importa rosa da Excel | File Excel nel formato del modello | "Importa Excel", scegli file | Anteprima delle righe da creare/aggiornare/spostare tra ex prima di confermare, nulla scritto finché non si conferma | Admin (Staff se permesso concesso) |
 | ROSA-09 | Scarica modello Excel | — | "Modello" | File scaricato con intestazioni corrette e una riga di esempio | Admin (Staff se permesso concesso) |
-| ROSA-10 | Carica foto profilo (web) | Scheda giocatore aperta | Tocca l'icona foto, scegli un'immagine | Anteprima locale immediata, poi caricata; nessun errore silenzioso | Admin/Staff |
+| ROSA-10 | Carica foto profilo (web) | Scheda giocatore aperta | Tocca "Modifica" → "Aggiungi/Cambia foto", scegli un'immagine | Anteprima locale immediata, poi caricata; nessun errore silenzioso | Admin/Staff |
 | ROSA-11 | Giocatore in sola lettura | — | Apri Rosa come Giocatore | Vede l'elenco, nessun pulsante di modifica/eliminazione/selezione multipla | Giocatore |
+| ROSA-12 | Scheda giocatore compatta | Giocatore con partite | Apri la scheda | Intestazione bassa con nome, ruolo · età, altezza · peso una volta sola e 5 numeri (Presenze, Minuti, Gol, Gialli, Rossi; portiere: Subiti al posto di Gol). Si apre già sul tab Partite. Numeri uguali a Statistiche squadra | Tutti |
+| ROSA-13 | Modifica dietro il pulsante | — | Tocca "Modifica" | Compaiono Foto, Nome (solo Admin), Dati anagrafici; il pulsante diventa "Chiudi". Giocatore vede "Modifica" solo sulla propria scheda | Admin/Staff/Giocatore |
+| ROSA-14 | Dettaglio per partita | Giocatore con partite finite | Tocca una partita | Mostra stato (Titolare, Subentrato al N', Esce al N', Panchina, Non convocato), minuti, maglia, gol ⚽ e cartellini col minuto, gol subiti per il portiere | Tutti |
+| ROSA-15 | Voto e nota (solo staff) | Partita aperta, ruolo Staff/Admin | Scrivi voto "7,5" e una nota, Salva; ricarica la pagina | Compare "★ 7,5" nella riga chiusa; dopo il ricaricamento voto e nota ci sono ancora | Admin/Staff |
+| ROSA-16 | Voto non valido | — | Scrivi "11" o "abc", Salva | Messaggio «Voto da 1 a 10, anche con mezzo voto (es. 7,5)», nulla salvato | Admin/Staff |
+| ROSA-17 | Cancellare voto e nota | Voto/nota esistenti | Svuota entrambi i campi, Salva | La riga sparisce dal database; la stella scompare | Admin/Staff |
+| ROSA-18 | Il Giocatore non vede voti | Voto salvato da uno Staff | Apri la scheda come Giocatore | Nessun blocco "Solo staff", nessuna stella. Anche chiamando il database direttamente la tabella restituisce 0 righe e rifiuta gli insert | Giocatore |
 
 ---
 
@@ -269,9 +276,14 @@ File: `app/squadra/statistiche.tsx`.
 
 | ID | Caso | Precondizioni | Passi | Risultato atteso | Ruolo |
 |---|---|---|---|---|---|
-| STAT-01 | Colonna Gol per i portieri | Portiere con gol subiti nella stagione | Apri Statistiche | Mostra i gol SUBITI come numero negativo in rosso (es. "-3"), non i gol fatti | Admin/Staff |
-| STAT-02 | Coerenza schermo/CSV/PDF | — | Confronta i tre export per lo stesso giocatore | Stessi numeri; il segno negativo del portiere resta nel PDF, nel CSV è un numero semplice | Admin/Staff |
+| STAT-01 | Gol subiti del portiere | Portiere con gol subiti nella stagione | Apri Statistiche | I subiti stanno nella colonna **Subiti** (rossa); in Gol il portiere ha "–", gli altri ruoli hanno "–" in Subiti. Nessun numero negativo | Admin/Staff |
+| STAT-02 | Coerenza schermo/CSV/PDF | — | Confronta i tre export per lo stesso giocatore | Stessi numeri (Gol, Subiti, Min, Gialli, Rossi, Titolare, Panchina, Non conv., Entrato, Uscito). Nessun voto o nota | Admin/Staff |
 | STAT-03 | Presenze/minutaggio coerenti con Live | Partita con sostituzioni ed espulsioni | Controlla un giocatore coinvolto | Minuti giocati coerenti con ingresso/uscita/espulsione registrati in Live | Admin/Staff |
+| STAT-04 | Tabella allineata | Telefono 360 px e PC | Apri Statistiche | Le etichette delle colonne stanno sopra i propri numeri; i nomi stanno su due righe e non si tagliano; le colonne dati scorrono di lato con l'intestazione | Admin/Staff |
+| STAT-05 | Ordinamento | — | Tocca l'intestazione "Gol", poi di nuovo | Si ordina per Gol decrescente (▾), un secondo tocco inverte (▴). Predefinito: Minuti | Admin/Staff |
+| STAT-06 | Riga apre la scheda | — | Tocca una riga | Si apre la scheda di quel giocatore | Admin/Staff |
+| STAT-07 | Stato esclusivo | Giocatore entrato a partita in corso senza essere in lineup | Controlla le sue colonne | Conta "Entrato" e non "Non conv." per quella partita | Admin/Staff |
+| STAT-08 | Gol con lato storico invertito | Partita creata prima della correzione casa/trasferta | Controlla un marcatore (es. Sorbelli, Coulibaly) | Tutti i suoi gol sono contati; nessun filtro per squadra | Admin/Staff |
 
 ---
 
@@ -373,3 +385,5 @@ ogni volta che si tocca un flusso di caricamento immagini o un `Picker`.
 - **2026-11-09**: aggiunti AP-10 (esito onesto del sync) e AP-11 (marcatori senza assist).
 - **2026-11-09**: aggiunti LIVE-16/17/18 (espulsione tolta, rossi automatici, cambio manuale a posteriori).
 - **2026-11-09**: aggiunti LIVE-19 (avviso 2° giallo) e LIVE-20 (fine partita ricalcola le statistiche).
+- **2026-12-21**: Statistiche squadra rifatta (STAT-01/02 riscritti, aggiunti STAT-04..08) e scheda
+  giocatore con dettaglio per partita e voto/nota staff (ROSA-12..18).

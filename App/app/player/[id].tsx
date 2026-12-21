@@ -9,7 +9,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -19,17 +18,14 @@ import {
   TextInput,
   View
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { CalendarEvent, isHomeEvent, loadEvents } from '../data/events';
+import { CalendarEvent, loadEvents } from '../data/events';
 import { createPlayerInvite, loadPlayerInviteStatus } from '../data/invites';
 import { removeMember } from '../data/staff';
-import {
-  loadCards as loadCardsRemote,
-  loadGoals as loadGoalsRemote,
-  loadLineup as loadLineupRemote,
-  loadSubs as loadSubsRemote,
-} from '../data/matchLive';
+import { computePlayerMatch, MatchInput, PlayerMatchStat, sumStats } from '../data/matchStats';
+import { loadFinishedMatchInputs } from '../data/matchStatsLoader';
+import { loadPlayerNotes, PlayerMatchNote, savePlayerNote } from '../data/playerNotes';
 import { Player, Role } from '../data/players';
 import {
   addAttachment as addAttachmentRemote,
@@ -50,7 +46,8 @@ import {
 } from '../data/playerEdits';
 import { usePlayers } from '../hooks/usePlayers';
 import DatePickerField from '../components/DatePickerField';
-import TeamLogo from '../components/TeamLogo';
+import PlayerMatchRow from '../components/player/PlayerMatchRow';
+import PlayerSummaryHeader from '../components/player/PlayerSummaryHeader';
 
 const ROLE_LABELS: Record<Role, string> = {
   PORTIERE: 'Portiere',
@@ -92,50 +89,16 @@ type InjuryRecord = {
 
 type StoredInjuryTypeMap = Record<string, { type: string }>;
 
-type TeamSide = 'HOME' | 'AWAY';
-type SavedGoal = { id: string; team: TeamSide; minute: number; scorer: string };
-type SavedSub = { id: string; minute: number; outId: string; outName: string; inId: string; inName: string };
-type SavedCard = {
-  id?: string;
-  minute?: number;
-  playerId?: string;
-  player?: string;
-  idPlayer?: string;
-  playerName?: string;
-  name?: string;
-  who?: string;
-  color?: 'YELLOW' | 'RED' | 'SECOND_YELLOW' | string;
-  type?: 'Y' | 'R' | '2Y' | string;
-};
-
-type MatchRow = {
-  id: string;
-  date: string;
-  label: string;
-  opponent: string;
-  competition?: string;
-  started: boolean;
-  subOn: boolean;
-  subOff: boolean;
-  minutes: number;
-  goals: number;
-  yellowCards: number;
-  redCards: number;
-  result?: string;
-};
-
-function SmallStatCard({ title, value, icon, color }: { title: string; value: string | number; icon?: string; color?: string }) {
-  return (
-    <View style={[styles.sCard, { borderColor: color || '#cbd5e1' }]}>
-      {!!icon && <Text style={styles.sCardIcon}>{icon}</Text>}
-      <Text numberOfLines={1} style={styles.sCardTitle}>{title}</Text>
-      <Text numberOfLines={1} style={styles.sCardValue}>{String(value)}</Text>
-    </View>
-  );
+/** Età in anni compiuti da una data 'YYYY-MM-DD'. */
+function ageFromDob(dob: string): number {
+  const [y, m, d] = dob.split('-').map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age;
 }
 
 export default function PlayerDetail() {
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const navigation = useNavigation();
   const { allPlayers, updatePlayer } = usePlayers();
@@ -320,21 +283,31 @@ export default function PlayerDetail() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<PlayerAttachment[]>([]);
 
-  const [matches, setMatches] = useState<MatchRow[]>([]);
+  // Partite del giocatore: stesso calcolo di Statistiche squadra (app/data/matchStats.ts).
+  const [matchInputs, setMatchInputs] = useState<MatchInput[]>([]);
+  const [matchesLoaded, setMatchesLoaded] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  // Voto e nota del mister: SOLO Staff/Admin (blocco anche nel database).
+  const canSeeNotes = membership?.role === 'admin' || membership?.role === 'staff';
+  const [notes, setNotes] = useState<Record<string, PlayerMatchNote>>({});
 
-  const competitions = useMemo(() => {
-    const set = new Set(matches.map(m => (m.competition || '').trim()).filter(Boolean));
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [matches]);
+  const stats = useMemo<PlayerMatchStat[]>(() => {
+    if (!base) return [];
+    return matchInputs
+      .map((input) => computePlayerMatch(input, base))
+      .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`)); // dalla piu' recente
+  }, [matchInputs, base]);
+
+  const competitions = useMemo(
+    () => Array.from(new Set(stats.map((s) => s.competition))).sort((a, b) => a.localeCompare(b)),
+    [stats],
+  );
   const [compFilter, setCompFilter] = useState<string>('__ALL__');
-  const filteredMatches = useMemo(() => compFilter === '__ALL__' ? matches : matches.filter(m => (m.competition || '') === compFilter), [matches, compFilter]);
-  
-  // Statistiche filtrate per competizione
-  const totalMatches = useMemo(() => filteredMatches.length, [filteredMatches]);
-  const totalMinutes = useMemo(() => filteredMatches.reduce((s, m) => s + m.minutes, 0), [filteredMatches]);
-  const totalGoals = useMemo(() => filteredMatches.reduce((s, m) => s + m.goals, 0), [filteredMatches]);
-  const totalYellows = useMemo(() => filteredMatches.reduce((s, m) => s + (m.yellowCards || 0), 0), [filteredMatches]);
-  const totalReds = useMemo(() => filteredMatches.reduce((s, m) => s + (m.redCards || 0), 0), [filteredMatches]);
+  const filteredStats = useMemo(
+    () => (compFilter === '__ALL__' ? stats : stats.filter((s) => s.competition === compFilter)),
+    [stats, compFilter],
+  );
+  const totals = useMemo(() => sumStats(filteredStats), [filteredStats]);
 
   const [trainings, setTrainings] = useState<{ date: string; status?: PresenceStatus }[]>([]);
 
@@ -378,121 +351,35 @@ export default function PlayerDetail() {
     const id = setInterval(tick, 1500);
     return () => { alive = false; clearInterval(id); };
   }, []);
-// === PARTITE: carica e calcola minuti/gol/cartellini ===
+// === PARTITE: stesso calcolo di Statistiche squadra (copia salvata + formazione) ===
   useEffect(() => {
     (async () => {
-      if (!id || !playerName) { setMatches([]); return; }
       try {
-        const list: (CalendarEvent & {
-          status?: string;
-          goals?: SavedGoal[];
-          subs?: SavedSub[];
-          opponent?: string;
-          avversario?: string;
-          isHome?: boolean;
-          homeAway?: 'HOME'|'AWAY';
-          resultText?: string;
-          cards?: SavedCard[];
-          matchDurationMinutes?: number;
-          competition?: string; competizione?: string; torneo?: string; league?: string; categoria?: string;
-        })[] = await loadEvents();
-
-        const finished = list
-          .filter(ev => ev.type === 'PARTITA' && ev.status === 'FINISHED')
-          .sort((a, b) => `${a.date} ${a.time || '00:00'}`.localeCompare(`${b.date} ${b.time || '00:00'}`));
-
-        const rows: MatchRow[] = [];
-        for (const ev of finished) {
-          const matchId = `${ev.id}`;
-          
-          const [liveGoals, liveSubs, liveCards] = await Promise.all([
-            loadGoalsRemote(matchId),
-            loadSubsRemote(matchId),
-            loadCardsRemote(matchId),
-          ]);
-          const goals = liveGoals.length > 0 ? liveGoals as SavedGoal[] : (ev.goals || []);
-          const subs  = liveSubs.length > 0  ? liveSubs  as SavedSub[]  : (ev.subs  || []);
-          const cards = liveCards.length > 0 ? liveCards as SavedCard[] : ((ev as any).cards as SavedCard[] | undefined);
-
-          // titolare?
-          let started = false;
-          try {
-            const lu = await loadLineupRemote(matchId);
-            if (lu) {
-              const fieldIds = (lu.field || []).filter(Boolean) as string[];
-              started = fieldIds.includes(id);
-            }
-          } catch {
-            const hasOut = subs.some(s => s.outId === id);
-            const hasIn  = subs.some(s => s.inId === id);
-            started = hasOut && !hasIn;
-          }
-
-          // minuti — durata impostata a mano in Live ha la priorità (copre le partite più corte di
-          // 90', es. mai seguite dal vivo), altrimenti 90' come prima.
-          const FULL = ev.matchDurationMinutes || 90;
-          const subOnMin  = (() => {
-            const xs = subs.filter(s => s.inId === id).map(s => s.minute);
-            return xs.length ? Math.min(...xs) : null;
-          })();
-          const subOffMin = (() => {
-            const xs = subs.filter(s => s.outId === id).map(s => s.minute);
-            return xs.length ? Math.min(...xs) : null;
-          })();
-
-          let minutes = 0;
-          if (started) {
-            minutes = subOffMin != null ? subOffMin : FULL;
-          } else if (subOnMin != null) {
-            minutes = subOffMin != null ? Math.max(0, subOffMin - subOnMin) : Math.max(0, FULL - subOnMin);
-          }
-
-          const goalsHere = goals.filter(g => g.scorer === playerName).length;
-
-          // cartellini
-          let yellows = 0; let reds = 0;
-          if (Array.isArray(cards)) {
-            for (const c of cards) {
-              const pid = (c.playerId || c.player || c.idPlayer) as string | undefined;
-              const pname = (c.playerName || c.name || c.who) as string | undefined;
-              const matchThisPlayer = (pid && pid === id) || (!!pname && pname === playerName);
-              if (!matchThisPlayer) continue;
-              const norm = (c.color || c.type || '').toString().toUpperCase();
-              if (norm.includes('RED') || norm === 'R' || norm === 'ROSSO') { reds += 1; }
-              else if (norm.includes('SECOND') || norm === '2Y') { yellows += 1; reds += 1; }
-              else if (norm.includes('YELLOW') || norm === 'Y' || norm === 'GIALLO' || norm === 'AMMONIZIONE') { yellows += 1; }
-            }
-          }
-
-          const opponent = (ev.opponent ?? ev.avversario ?? 'Avversari').toString();
-          const isHome = isHomeEvent(ev);
-          const competition = (ev.competition ?? ev.competizione ?? ev.torneo ?? ev.league ?? ev.categoria ?? '').toString().trim() || undefined;
-          const competitionPrefix = competition ? `${competition} - ` : '';
-          const label = isHome ? `${competitionPrefix}🏟️ Casa vs ${opponent}` : `${competitionPrefix}🚍 Trasferta @ ${opponent}`;
-
-          rows.push({
-            id: matchId,
-            date: ev.date || 'N/D',
-            opponent: opponent,
-            label,
-            competition,
-            started,
-            subOn: !started && subOnMin != null,
-            subOff: started && subOffMin != null,
-            minutes,
-            goals: goalsHere,
-            yellowCards: yellows,
-            redCards: reds,
-            result: ev.resultText,
-          });
-        }
-        setMatches(rows);
+        setMatchInputs(await loadFinishedMatchInputs());
       } catch (e) {
-        console.warn('Errore calcolo partite giocatore', e);
-        setMatches([]);
+        console.warn('Errore caricamento partite giocatore', e);
+        setMatchInputs([]);
+      } finally {
+        setMatchesLoaded(true);
       }
     })();
-  }, [id, playerName, lastTouch]);
+  }, [id, lastTouch]);
+
+  // Voti e note del mister: solo per Staff/Admin (il database non li darebbe a un Giocatore).
+  useEffect(() => {
+    if (!id || !canSeeNotes) { setNotes({}); return; }
+    loadPlayerNotes(id).then(setNotes).catch((e) => console.warn('Note giocatore non caricate', e));
+  }, [id, canSeeNotes]);
+
+  const handleSaveNote = async (n: PlayerMatchNote) => {
+    await savePlayerNote(n);
+    setNotes((prev) => {
+      const next = { ...prev };
+      if (n.rating == null && n.note === '') delete next[n.eventId];
+      else next[n.eventId] = n;
+      return next;
+    });
+  };
 
   // === ALLENAMENTI + STRISCE INFORTUNI AUTO ===
   useEffect(() => {
@@ -622,49 +509,26 @@ export default function PlayerDetail() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }} edges={['top','bottom']}>
-      {/* HEADER FISSO CON OMBRA (safe area top) */}
-      <View style={[styles.fixedHeader, { paddingTop: 16 }]}>
-        <View style={styles.headerTopRow}>
-          <TeamLogo size={28} />
-        </View>
-        <View style={styles.headerRow}>
-          {photo ? (
-            <Image source={{ uri: photo }} style={styles.photo} />
-          ) : (
-            <View style={styles.placeholder}><Text style={{ fontSize: 32 }}>👤</Text></View>
-          )}
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.name}>{base.name}</Text>
-            <Text>{base.dob ? `Nato il ${formatItalianDate(base.dob)}` : `Anno: ${base.year}`}</Text>
-            {'height' in base && base.height ? <Text>Altezza: {base.height} cm</Text> : null}
-            {'weight' in base && base.weight ? <Text>Peso: {base.weight} kg</Text> : null}
-          </View>
-        </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
+        <PlayerSummaryHeader
+          name={base.name}
+          subtitle={`${ROLE_LABELS[base.role]} · ${base.dob ? `${ageFromDob(base.dob)} anni` : base.year}`}
+          photo={photo}
+          bodyLine={[base.height ? `${base.height} cm` : '', base.weight ? `${base.weight} kg` : ''].filter(Boolean).join(' · ')}
+          totals={totals}
+          isGoalkeeper={base.role === 'PORTIERE'}
+          activeInjuries={activeInjuriesCount}
+          canEdit={canEditDirectly || isOwnPlayer}
+          editOpen={editOpen}
+          onEdit={() => setEditOpen((v) => !v)}
+        />
 
-        {/* Statistiche rapide */}
-        <View style={styles.quickStatsRow}>
-          <SmallStatCard title="Infortuni" value={activeInjuriesCount} icon="🚨" color={activeInjuriesCount > 0 ? '#dc2626' : '#16a34a'} />
-          {'height' in base && base.height ? (<SmallStatCard title="Altezza" value={`${base.height}cm`} icon="📏" color="#2563eb" />) : null}
-          {'weight' in base && base.weight ? (<SmallStatCard title="Peso" value={`${base.weight}kg`} icon="⚖️" color="#7c3aed" />) : null}
-        </View>
-
-        {!readOnly && (
-          <View style={styles.headerActions}>
-            <Pressable style={styles.actionBtn} onPress={pickPhoto}>
-              <Text style={styles.actionText}>{photo ? 'Cambia foto' : 'Aggiungi foto'}</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {/* TAB */}
+        {/* SCHEDE */}
         <View style={styles.tabContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
             <View style={styles.tabRow}>
               {(['PARTITE', 'INFORTUNI', 'ALLEGATI'] as TabKey[]).map(k => (
                 <Pressable key={k} style={[styles.tabBtn, tab === k && styles.tabBtnActive]} onPress={() => setTab(k)}>
-                  <Text style={styles.tabIcon}>
-                    {k === 'PARTITE' ? '⚽' : k === 'INFORTUNI' ? '🩹' : '📎'}
-                  </Text>
                   <Text style={[styles.tabText, tab === k && styles.tabTextActive]}>
                     {k === 'PARTITE' ? 'Partite' : k === 'INFORTUNI' ? 'Infortuni' : 'Allegati'}
                   </Text>
@@ -673,10 +537,20 @@ export default function PlayerDetail() {
             </View>
           </ScrollView>
         </View>
-      </View>
 
-      {/* CONTENUTO SCROLLABILE SOTTO L’HEADER */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 248 + insets.top, paddingBottom: 24 }}>
+        {/* ====== PANNELLO MODIFICA (dietro il pulsante Modifica) ====== */}
+        {editOpen && (
+        <>
+          {!readOnly && (
+            <View style={[styles.tabContent, { paddingBottom: 0 }]}>
+              <View style={styles.editCard}>
+                <Text style={styles.editCardTitle}>Foto</Text>
+                <Pressable style={[styles.actionBtn, { alignSelf: 'flex-start', marginTop: 8 }]} onPress={pickPhoto}>
+                  <Text style={styles.actionText}>{photo ? 'Cambia foto' : 'Aggiungi foto'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
         {/* ====== NOME (solo Admin, modifica diretta) ====== */}
         {isAdmin && (
           <View style={[styles.tabContent, { paddingBottom: 0 }]}>
@@ -804,24 +678,15 @@ export default function PlayerDetail() {
           </View>
         )}
 
+        </>
+        )}
+
         {/* ====== PARTITE ====== */}
         {tab === 'PARTITE' && (
           <View style={styles.tabContent}>
-            <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>⚽ Partite</Text></View>
-
-            {/* Totali */}
-            <View style={styles.totalsRow}>
-              <View style={[styles.totalCard, { backgroundColor: '#eaf6ef' }]}><Text style={styles.totalLabel}>Presenze</Text><Text style={styles.totalValue}>{totalMatches}</Text></View>
-              <View style={[styles.totalCard, { backgroundColor: '#eef2ff' }]}><Text style={styles.totalLabel}>Minuti</Text><Text style={styles.totalValue}>{totalMinutes}</Text></View>
-              <View style={[styles.totalCard, { backgroundColor: '#fff7ed' }]}><Text style={styles.totalLabel}>Gol</Text><Text style={styles.totalValue}>{totalGoals}</Text></View>
-              <View style={[styles.totalCard, { backgroundColor: '#fffbeb' }]}><Text style={styles.totalLabel}>🟨 Gialli</Text><Text style={styles.totalValue}>{totalYellows}</Text></View>
-              <View style={[styles.totalCard, { backgroundColor: '#fef2f2' }]}><Text style={styles.totalLabel}>🟥 Rossi</Text><Text style={styles.totalValue}>{totalReds}</Text></View>
-            </View>
-
-            {/* Filtro competizione */}
-            <View style={styles.filterBar}>
-              <Text style={styles.filterLabel}>Competizione:</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {/* Filtro competizione (solo se ce n'e' piu' di una) */}
+            {competitions.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 <View style={styles.filterChipsRow}>
                   <Pressable style={[styles.chip, compFilter === '__ALL__' && styles.chipActive]} onPress={() => setCompFilter('__ALL__')}>
                     <Text style={[styles.chipText, compFilter === '__ALL__' && styles.chipTextActive]}>Tutte</Text>
@@ -833,9 +698,11 @@ export default function PlayerDetail() {
                   ))}
                 </View>
               </ScrollView>
-            </View>
+            )}
 
-            {filteredMatches.length === 0 ? (
+            {!matchesLoaded ? (
+              <Text style={styles.emptyText}>Caricamento partite…</Text>
+            ) : filteredStats.length === 0 ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyIcon}>🏟️</Text>
                 <Text style={styles.emptyTitle}>Nessuna partita {compFilter === '__ALL__' ? 'registrata' : `per “${compFilter}”`}</Text>
@@ -843,38 +710,15 @@ export default function PlayerDetail() {
               </View>
             ) : (
               <View style={styles.matchesList}>
-                <View style={[styles.matchRow, styles.matchHeaderRow]}>
-                  <Text style={[styles.colDate, styles.matchHeaderTxt]}>Data</Text>
-                  <View style={styles.colMatchWrap}><Text style={[styles.matchHeaderTxt]}>Partita</Text></View>
-                  <Text style={[styles.colMin, styles.matchHeaderTxt]}>Min</Text>
-                  <Text style={[styles.colStatus, styles.matchHeaderTxt]}>Status</Text>
-                  <Text style={[styles.colGol, styles.matchHeaderTxt]}>Gol</Text>
-                  <Text style={[styles.colCards, styles.matchHeaderTxt]}>Cards</Text>
-                </View>
-                {filteredMatches.map(m => (
-                  <View key={m.id} style={styles.matchRow}>
-                    <Text style={styles.colDate}>{m.date || '—'}</Text>
-                     <View style={styles.colMatchWrap}>
-                       <Text numberOfLines={1} style={styles.colMatch}>{m.label}</Text>
-                       <View style={styles.rowMeta}>
-                         <Text numberOfLines={1} style={styles.opponentTxt}>vs {m.opponent}</Text>
-                         {!!m.result && <Text numberOfLines={1} style={styles.resultTxt}>{m.result}</Text>}
-                       </View>
-                     </View>
-                    <Text style={styles.colMin}>{m.minutes}</Text>
-                    <Text style={styles.colStatus}>
-                      {m.started && '✅'}
-                      {m.subOn && '🔼'}
-                      {m.subOff && '🔽'}
-                      {!m.started && !m.subOn && !m.subOff && '—'}
-                    </Text>
-                    <Text style={styles.colGol}>{m.goals}</Text>
-                    <Text style={styles.colCards}>
-                      {m.yellowCards > 0 && `🟨${m.yellowCards}`}
-                      {m.redCards > 0 && ` 🟥${m.redCards}`}
-                      {m.yellowCards === 0 && m.redCards === 0 && '—'}
-                    </Text>
-                  </View>
+                {filteredStats.map(st => (
+                  <PlayerMatchRow
+                    key={st.eventId}
+                    stat={st}
+                    playerId={base.id}
+                    note={notes[st.eventId]}
+                    canSeeNotes={canSeeNotes}
+                    onSaveNote={handleSaveNote}
+                  />
                 ))}
               </View>
             )}
@@ -967,34 +811,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontSize: 16, color: '#64748b' },
 
-  fixedHeader: {
-    position: 'absolute', top: 0, left: 0, right: 0,
-    backgroundColor: '#fff',
-    padding: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    zIndex: 10,
-    elevation: 6,
-    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
-  },
-  headerTopRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 },
-  headerRow: { flexDirection: 'row', alignItems: 'center' },
-
-  quickStatsRow: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'flex-start', marginTop: 10, gap: 8 },
-
-  // SmallStatCard
-  sCard: {
-    width: 86, height: 86,
-    borderRadius: 12, borderWidth: 2,
-    backgroundColor: '#f8fafc',
-    alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  sCardIcon: { fontSize: 14, marginBottom: 2 },
-  sCardTitle: { fontSize: 11, fontWeight: '800', color: '#334155' },
-  sCardValue: { fontSize: 16, fontWeight: '900', color: '#0f172a', marginTop: 2 },
-
   tabContainer: { marginTop: 8 },
   tabRow: { flexDirection: 'row', gap: 8 },
   tabBtn: {
@@ -1002,7 +818,6 @@ const styles = StyleSheet.create({
     borderRadius: 20, backgroundColor: '#e2e8f0', minWidth: 110, justifyContent: 'center',
   },
   tabBtnActive: { backgroundColor: '#1b7f3b' },
-  tabIcon: { fontSize: 16, marginRight: 6 },
   tabText: { fontSize: 14, fontWeight: '800', color: '#475569' },
   tabTextActive: { color: 'white' },
 
@@ -1012,18 +827,7 @@ const styles = StyleSheet.create({
   addButton: { backgroundColor: '#1b7f3b', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
   addButtonText: { color: 'white', fontWeight: '600', fontSize: 14 },
 
-  photo: { width: 90, height: 90, borderRadius: 45 },
-  placeholder: { width: 90, height: 90, borderRadius: 45, backgroundColor: '#ddd', alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 18, fontWeight: '800', marginBottom: 2 },
-
-  totalsRow: { flexDirection: 'row', gap: 10, marginBottom: 10, flexWrap: 'wrap' },
-  totalCard: { flexGrow: 1, minWidth: 120, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 12 },
-  totalLabel: { fontSize: 12, color: '#475569', fontWeight: '700' },
-  totalValue: { fontSize: 20, fontWeight: '900', color: '#0f172a', marginTop: 4 },
-
   /* filtro competizione */
-  filterBar: { marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  filterLabel: { fontWeight: '800', color: '#334155' },
   filterChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chip: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#e2e8f0', borderWidth: 1, borderColor: '#cbd5e1' },
   chipActive: { backgroundColor: '#1b7f3b', borderColor: '#166534' },
@@ -1031,23 +835,6 @@ const styles = StyleSheet.create({
   chipTextActive: { color: 'white' },
 
   matchesList: { backgroundColor: '#fff', borderRadius: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#e5e7eb' },
-  matchHeaderRow: { backgroundColor: '#f1f5f9', borderTopLeftRadius: 12, borderTopRightRadius: 12 },
-  matchHeaderTxt: { fontWeight: '800', color: '#334155' },
-  matchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', gap: 8 },
-  colDate: { width: 88, fontSize: 12, color: '#111', fontWeight: '700' },
-  colMatchWrap: { flex: 1, minWidth: 0 },
-  colMatch: { fontSize: 13, fontWeight: '800', color: '#111' },
-  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2, alignItems: 'center' },
-  compPill: { fontSize: 11, fontWeight: '800', color: '#0f172a', backgroundColor: '#e2e8f0', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  resultTxt: { fontSize: 12, color: '#475569' },
-  opponentTxt: { fontSize: 11, fontWeight: '700', color: '#0f172a' },
-  colComp: { width: 100, fontSize: 11, color: '#111' },
-  colMin: { width: 44, textAlign: 'center', fontWeight: '800' },
-  colFlag: { width: 40, textAlign: 'center' },
-  colStatus: { width: 60, textAlign: 'center', fontSize: 11, color: '#111' },
-  colGol: { width: 44, textAlign: 'center', fontWeight: '800' },
-  colCard: { width: 44, textAlign: 'center', fontWeight: '800' },
-  colCards: { width: 70, textAlign: 'center', fontSize: 11, color: '#111' },
 
   // Allenamenti
   statsSection: { marginBottom: 16 },
@@ -1101,7 +888,6 @@ const styles = StyleSheet.create({
   hintText: { fontSize: 12, color: '#64748b', marginTop: 6, fontStyle: 'italic' },
 
   // Foto & Allegati
-  headerActions: { marginTop: 10, flexDirection: 'row', gap: 8 },
   actionBtn: { backgroundColor: '#1b7f3b', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   actionText: { color: 'white', fontWeight: '800' },
   inviteCard: {

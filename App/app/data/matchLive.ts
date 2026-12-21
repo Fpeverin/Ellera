@@ -135,6 +135,29 @@ export const loadListaGara = (eventId: string) =>
 export const saveListaGara = (eventId: string, data: ListaGaraData) =>
   setColumn(eventId, 'lista_gara', data);
 
+/**
+ * Formazione e Lista Gara di piu' partite con UNA sola query (usata dalle statistiche, che prima
+ * facevano una query per partita). Le partite senza riga in match_live non compaiono nella mappa.
+ */
+export async function loadMatchLiveBatch(
+  eventIds: string[],
+): Promise<Record<string, { lineup: SavedLineup | null; listaGara: ListaGaraData | null }>> {
+  if (eventIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from('match_live')
+    .select('event_id, lineup, lista_gara')
+    .in('event_id', eventIds);
+  if (error) throw error;
+  const out: Record<string, { lineup: SavedLineup | null; listaGara: ListaGaraData | null }> = {};
+  for (const row of data ?? []) {
+    out[row.event_id as string] = {
+      lineup: (row.lineup as SavedLineup | null) ?? null,
+      listaGara: (row.lista_gara as ListaGaraData | null) ?? null,
+    };
+  }
+  return out;
+}
+
 /** Cancella l'intera riga di una partita (usato quando si archivia la stagione). */
 export async function deleteMatchLive(eventId: string): Promise<void> {
   const { error } = await supabase.from('match_live').delete().eq('event_id', eventId);

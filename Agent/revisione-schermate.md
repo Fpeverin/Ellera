@@ -1,0 +1,84 @@
+# Revisione schermate (grafica e informazioni)
+
+Avviata il 2026-12-21 su richiesta di Francesco: "rivedere le interfacce e le informazioni mostrate perche' spesso sono
+disallineate graficamente (su statistiche) o inutili o non chiare".
+Pagina di revisione con problemi e anteprime: artifact "Revisione schermate TeamBoard" (claude.ai, privato).
+
+## Decisioni dell'utente (2026-12-21)
+
+- **Navigazione**: barra a quattro sezioni, **Oggi, Calendario, Squadra, Altro** (al posto della Home con due pulsanti).
+  Sul PC diventa una colonna a sinistra. Squadra = Rosa, Staff, Statistiche, Classifica. Altro = Moduli, Tattiche,
+  Archivio, Sondaggi, Account, Admin.
+- **Home**: tiene il **calendario del mese** ("mi piace averlo, impostalo meglio"). Sopra: scheda "Prossima partita" e
+  Oggi/Domani. Celle del mese piu' leggibili (niente sigle tagliate).
+- **Voto e nota del mister**: per giocatore e per partita. Voto da **1 a 10 con mezzi voti** (7, 7.5, 8...), **nota facoltativa**.
+  Visibili **solo a Staff e Admin**, mai ai giocatori: blocco anche nel database (RLS), non solo nella grafica.
+  Mai in stampe, esportazioni o statistiche squadra.
+- **Classifica del girone**: da TuttoCampo, con lo stesso sync delle 09:30 (tabella nuova). "Vedi se riesci".
+- **Assist**: non interessano, non si fanno.
+- **Allenamenti nella scheda giocatore**: non richiesti, non si fanno (YAGNI).
+
+## Ordine di lavoro
+
+1. Blocco 1: Statistiche squadra + scheda giocatore (partite espandibili) + voto/nota. Piano: `docs/superpowers/plans/2026-12-21-statistiche-scheda-giocatore.md`.
+2. Blocco 2: navigazione a quattro sezioni, Home, Calendario.
+3. Blocco 3: pagina Partita, Live (partita finita), Rosa, Staff, Archivio.
+4. Blocco 4: Classifica.
+
+## Problemi trovati (stato al 2026-12-21)
+
+| Schermata | Problema |
+|---|---|
+| Statistiche | Intestazione e righe sono due blocchi con scroll sincronizzato: le etichette stanno ~35 px a destra dei numeri. Minuti doppi. Sigle Tit/Pan/NC/Ent/Usc non spiegate. Subiti del portiere come numero negativo nella colonna Gol. Titolo pagina «statistiche» minuscolo (route name, `app/squadra/_layout.tsx`). |
+| Scheda giocatore | Intestazione fissa alta ~430 px con altezza/peso doppi. Per Admin/Staff i moduli Nome/Dati/Accesso stanno prima della tabella partite. «Anno: 2005» quando manca la data di nascita. Tabella per partita senza minuti di ingresso/uscita, minuto di gol e cartellini, panchina/non convocato. |
+| Home | Calendario del mese doppio rispetto a /calendario, sigle tagliate, azioni rapide sotto la piega. |
+| Calendario | 80 schede identiche di allenamento senza giorno della settimana; contatori 160/19/80 non spiegati; strumenti di gestione allo stesso livello della consultazione. |
+| Gestione Squadra | Sei riquadri di numeri prima dei pulsanti; Rosa raggiungibile da due punti; fino a otto riquadri di pari peso. |
+| Rosa | Cinque pulsanti di gestione prima della lista; una decina di chip anno; nessun numero di gioco nelle righe. |
+| Pagina partita | Titolo «Ellera - Montone» anche in trasferta (Convocazione/Lista Gara/Live sono giusti). Quattro tessere enormi senza stato. |
+| Live | Partita finita senza cronometro mostra «Pre-partita», 45:04, Start e Reset. |
+| Altre partite | «Importata da TuttoCampo» ripetuto su ogni riga; anteprime foto minuscole; manca la classifica. |
+| Archivio | **Da verificare**: «34 partite» ma 3V+7P+4S = 14. |
+| Staff | Quattro azioni impilate per ogni persona. |
+| In tutta l'app | Titoli barra incoerenti; Esporta/Importa/Modello ripetuti; icone miste. |
+
+Schermate **non ancora viste**: Moduli, Tattiche, Sondaggi, Staff (amministrazione), Account, pagina Allenamento.
+
+## Scelte tecniche (Blocco 1)
+
+- **Una sola fonte per le statistiche per partita**: la copia salvata in `events.data` (gol/cambi/cartellini) + `match_live.lineup`
+  + `matchDurationMinutes`, calcolata da `app/data/matchStats.ts`. Statistiche squadra e scheda giocatore usano lo stesso codice,
+  cosi' i numeri non possono divergere (prima la scheda leggeva i dati Live, la squadra la copia salvata).
+- **Stato giocatore esclusivo per partita**: Titolare, Subentrato, Panchina, Non convocato, Senza formazione. Chi e' entrato
+  non e' mai «non convocato» (prima poteva essere contato due volte se non era in lineup).
+- **Tabella Statistiche senza scroll sincronizzato**: colonna nomi e colonne dati stanno nello stesso scroll verticale, righe ad
+  altezza fissa; solo le colonne dati scorrono in orizzontale, con l'intestazione dentro lo stesso contenitore. Funziona uguale su
+  web, iOS e Android.
+- **Numero di maglia** dalla Lista Gara (`match_live.lista_gara.numbers`, mappa "numero" -> playerId).
+
+## Stato Blocco 1 (2026-12-21)
+
+Fatto e verificato nel browser (copia locale, dati reali, utente Admin):
+- Statistiche squadra: righe di controllo identiche ai valori di prima (Vescovi 1/1599/5/0, Mennini 0/1545/3/0, Sorbelli 2 gol,
+  Cenerini 2, Coulibaly 5 gol/980 min). Intestazione allineata ai numeri a 360 px e a larghezza PC; ordinamento per Gol corretto.
+- Scheda giocatore (Vescovi): 18 presenze, 1599 minuti, 1 gol, 5 gialli, 0 rossi; partita Montone 8/11: Titolare, 90', maglia 5.
+  «Modifica» apre/chiude i moduli; a 360 px tutto entra.
+- Voto/nota: `33_schema_player_match_notes.sql` **applicato al database reale il 2026-12-21** (con OK dell'utente). Prova con transazione
+  e rollback: staff vede 1 riga, utente estraneo 0 righe e insert rifiutato da RLS. Dal browser: «11» rifiutato col messaggio giusto,
+  «7,5» + nota salvato e ancora presente dopo il ricaricamento, svuotando i campi la riga e' stata cancellata (tabella tornata a 0 righe).
+- Non verificato dal vero: scheda vista da un account Giocatore (verificato solo a livello di database e di codice).
+
+## Trappole scoperte
+
+- **Gol e lato storico**: nelle partite create prima della correzione casa/trasferta (2026-10) `goals[].team` puo' essere invertito.
+  Filtrare i gol per squadra faceva sparire gol reali (Sorbelli 2->1, Coulibaly 5->3). `matchStats.ts` non filtra per `team`;
+  test `gol_contato_anche_se_il_lato_e_storico_invertito`.
+- **Dev server locale**: `.claude/launch.json` deve lanciare `npm --prefix App run web` (dalla radice `expo` non si trova). Il primo bundle
+  richiede 60-90 s. L'origine `localhost:8081` ha un login separato da quello di ellera.vercel.app.
+- Il database di produzione e il locale sono lo stesso Supabase: ogni prova dalla copia locale scrive su dati veri (ripulire dopo).
+- Nei file di scheda giocatore non modificare gli stili con espressioni regolari: le voci annidate si rompono (e' successo, riparato).
+
+## Da fare nel Blocco 1
+
+- Messaggio di commit + voce in RELEASE_NOTES.md (solo su richiesta: "Fai commit e pubblica").
+- `.claude/launch.json` modificato (tracciato): includerlo nel commit solo se l'utente e' d'accordo.

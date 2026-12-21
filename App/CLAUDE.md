@@ -983,6 +983,48 @@ rosso (`#b91c1c`, stesso principio dei cartellini gialli/rossi già colorati) �
 numero semplice (nessuna formattazione possibile in un file dati). Nessuna migrazione: `goalsConceded`
 è già calcolato correttamente, cambia solo la formattazione in lettura.
 
+## Statistiche e scheda giocatore rifatte — 2026-12-21
+
+Primo blocco della revisione grafica (decisioni e problemi: `Agent/revisione-schermate.md`).
+
+- **Una sola fonte per i numeri per partita** — `app/data/matchStats.ts` (modulo puro, nessun import
+  a runtime, quindi testabile con `node scripts/test-match-stats.js`, 17 test). Legge la copia salvata
+  su `events.data` (gol, cambi, cartellini, `matchDurationMinutes`) + `match_live.lineup` +
+  `match_live.lista_gara` (numero di maglia). `computePlayerMatch` dà per ogni giocatore e partita:
+  stato, minuti, minuto di ingresso/uscita, gol, cartellini con minuto, gol subiti (solo portiere
+  in campo), maglia, risultato. `sumStats` li somma. Caricamento: `matchStatsLoader.ts`
+  (`loadFinishedMatchInputs`, una sola query batch su `match_live`). Statistiche squadra e scheda
+  giocatore usano lo stesso codice, quindi non possono più divergere.
+- **Stato esclusivo per partita**: Titolare / Subentrato / Panchina / Non convocato / Senza
+  formazione. Chi è entrato non è mai "non convocato" (cambia "Non conv." solo per chi è entrato
+  senza risultare in lineup). Durata: `matchDurationMinutes`, altrimenti ultimo minuto registrato,
+  altrimenti 90.
+- **Trappola dati storici**: i gol NON si filtrano per `team` (HOME/AWAY). Le partite create prima
+  della correzione casa/trasferta (2026-10) hanno `team` invertito e il filtro faceva perdere gol
+  reali (Sorbelli 2 → 1, Coulibaly 5 → 3). Il gol conta se `scorerId`/nome è del giocatore.
+- **Statistiche squadra** (`app/squadra/statistiche.tsx`, riscritta): una sola tabella, colonna nomi
+  larga fissa (168 px su telefono, 232 su PC) + colonne dati che scorrono di lato con l'intestazione
+  nello stesso contenitore (niente più scroll sincronizzati: etichette e numeri sono sempre
+  allineati). Gruppi Rendimento (Gol, Subiti, Minuti) / Disciplina (🟨 🟥) / Impiego (Titolare,
+  Panchina, Non conv., Entrato, Uscito). I gol subiti del portiere sono nella colonna **Subiti**
+  (non più negativi in Gol; il caso STAT-01 è sostituito). Si ordina toccando l'intestazione
+  (predefinito: minuti), si apre la scheda toccando la riga. Titolo pagina "Statistiche"
+  (`squadra/_layout.tsx`). CSV: `Giocatore;Gol;Subiti;Min;Gialli;Rossi;Titolare;Panchina;Non conv.;Entrato;Uscito`.
+- **Scheda giocatore** (`app/player/[id].tsx`): intestazione compatta
+  (`components/player/PlayerSummaryHeader.tsx`: foto, nome, ruolo · età (o anno se manca la data),
+  altezza · peso una volta sola, cinque numeri; per il portiere il terzo è "Subiti"). Pulsante
+  **Modifica** (Admin/Staff su tutti, Giocatore sul proprio) apre foto/Nome/Dati anagrafici/Accesso.
+  Tab Partite: righe apribili (`PlayerMatchRow.tsx`) con stato, minuti, maglia, gol e cartellini col
+  minuto; filtro competizione solo se ce n'è più di una.
+- **Voto e nota del mister — solo Staff/Admin**: tabella `player_match_notes`
+  (`supabase/33_schema_player_match_notes.sql`, **applicata al database reale il 2026-12-21**), chiave
+  (event_id, player_id), voto 1–10 a mezzi voti (`app/data/ratings.ts`, accetta anche "7,5"), nota
+  facoltativa. RLS con `is_staff_or_admin_of(org_id)` su select/insert/update/delete: un Giocatore non
+  riceve nemmeno le righe (verificato con ruolo `authenticated`, utente estraneo → 0 righe e insert
+  rifiutato). Nella UI il blocco "🔒 Solo staff" e la chiamata `loadPlayerNotes` esistono solo se
+  `role` è admin/staff (`app/data/playerNotes.ts`). Svuotando voto e nota la riga viene cancellata.
+  Voti e note NON compaiono mai in CSV, stampa o Statistiche squadra.
+
 ## Calendario unificato, Competizione/Giornata, Altre Partite, pagina partita a 4 riquadri — avviato 2026-08-24
 
 Richiesta di Francesco in 4 parti (piano completo salvato e concordato, si procede in fasi separate
@@ -1721,8 +1763,9 @@ Staff, non solo Giocatore); Moduli, Tattiche, Statistiche, Archivio e Admin non 
 relative schermate mostrano un messaggio se raggiunte con un link diretto.
 
 ### Scheda giocatore (`app/player/[id].tsx`)
-- Tab: **Partite** (presenze/statistiche), **Allenamenti** (presenze), **Infortuni** (storico status),
-  **Allegati** (documenti).
+- Rifatta il 2026-12-21 — vedi la sezione "Statistiche e scheda giocatore rifatte" più sopra:
+  intestazione compatta, tab **Partite** (dettaglio per partita, apribile) / **Infortuni** /
+  **Allegati**; foto, Nome e Dati anagrafici stanno dietro il pulsante **Modifica**.
 - Foto profilo (galleria o fotocamera), allegati (document picker), link esterni (browser in-app).
 - **Nome** (solo Admin, modifica diretta, nessuna proposta — `App/app/player/[id].tsx`, sezione
   "Nome" sopra i Dati anagrafici, 2026-08-03): pensato per correggere nome/cognome invertiti in fase
