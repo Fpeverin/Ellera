@@ -141,6 +141,13 @@ File: `app/components/nav/AppShell.tsx`, `app/index.tsx`, `app/altro.tsx`, `app/
 | HOME-05 | Niente Account/Azioni rapide | — | Apri Oggi | Nessun pulsante Account in alto, nessun blocco «Azioni rapide» | Tutti |
 | ALTRO-01 | Voci per ruolo | — | Apri Altro come Admin, Staff, Giocatore | Admin: Moduli, Tattiche, Archivio, Admin (+Sondaggi se attivi); Staff: senza Admin; Giocatore: senza Moduli, Tattiche, Admin | Tutti |
 | ALTRO-02 | Account ed Esci | — | Apri Altro, tocca «Esci dall'account» | Blocco Account con squadra, email, ruolo; conferma prima di uscire (`window.confirm` su web); annullando resta connesso | Tutti |
+| CAL-14 | Contatori Allenamenti chiari | Allenamenti in calendario | Apri Calendario → Allenamenti | Tre numeri etichettati «In stagione», «In questo mese», «Da oggi in poi»; quest'ultimo include un allenamento di oggi | Tutti |
+| CAL-15 | Scheda allenamento con giorno | — | Osserva l'elenco Prossimi | Ogni scheda mostra «Martedì 22 dicembre», ora e luogo (non la data AAAA-MM-GG) | Tutti |
+| CAL-16 | Prossimi per settimana | Più di 3 settimane future | Osserva e tocca «Mostra altre settimane» | Intestazioni «Settimana 21–27 dicembre · N», solo 3 settimane subito; il tocco ne aggiunge altre 3; il conteggio nel bottone coincide con gli allenamenti nascosti | Tutti |
+| CAL-17 | Passati chiusi | Allenamenti/partite passati | Apri il tab | «Allenamenti passati (N) ▸» chiuso; il tocco lo apre (12 per volta con «Mostra altri» per gli allenamenti); anche «Partite passate» è chiuso di default | Tutti |
+| CAL-18 | Menu Gestisci Allenamenti | Admin | Tocca «⚙️ Gestisci» | Foglio con Crea settimana ideale, Esporta, Importa, Scarica modello, e in rosso in fondo «Elimina tutti»; Staff senza permesso Excel non vede le tre voci Excel; ogni voce apre la sua finestra, «Elimina tutti» chiede conferma | Admin/Staff |
+| CAL-19 | Menu Gestisci Partite | Admin | Tocca «⚙️ Gestisci» con «Tutte le competizioni» e poi con una competizione scelta | Con «Tutte»: Crea calendario competizione, Excel, Rimuovi competizione/tutte (rossi); con una competizione compaiono anche Regole e Squadre | Admin/Staff |
+| CAL-20 | Giocatore senza gestione | — | Apri il Calendario come Giocatore | Nessuna barra «＋ Nuovo…/Gestisci», nessun cestino; elenchi e griglia consultabili | Giocatore |
 | SQ-01 | Squadra snella | — | Apri Squadra | Riepilogo «N giocatori · età media X anni» + conteggi per ruolo, tre voci (Rosa, Staff, Statistiche), titolo «Squadra» senza freccia indietro | Tutti |
 
 ---
@@ -410,3 +417,5 @@ ogni volta che si tocca un flusso di caricamento immagini o un `Picker`.
   giocatore con dettaglio per partita e voto/nota staff (ROSA-12..18).
 - **2026-12-21**: navigazione a quattro sezioni, nuova Home «Oggi», Altro, Squadra snella (sezione 4b:
   NAV-01..04, HOME-01..05, ALTRO-01..02, SQ-01); CAL-01 aggiornato (niente più bottone in Home).
+- **2026-12-21**: Calendario, liste (Blocco 2b): contatori spiegati, giorno della settimana, prossimi per settimana,
+  passati chiusi, menu «Gestisci» (CAL-14..20).

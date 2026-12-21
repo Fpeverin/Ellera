@@ -6,6 +6,14 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 
 ## 2026-12-21
 
+### Calendario più chiaro
+- **Novità**: negli allenamenti ogni scheda mostra il giorno («Martedì 22 dicembre»), l'ora e il luogo.
+- **Novità**: i prossimi allenamenti sono raggruppati per settimana. Se ce ne sono altri oltre le prime tre settimane, un pulsante li mostra.
+- **Novità**: allenamenti passati e partite passate sono chiusi di default: si aprono con un tocco sull'intestazione.
+- **Novità**: contatori con nomi chiari: «In stagione», «In questo mese», «Da oggi in poi». L'ultimo include anche gli allenamenti di oggi.
+- **Novità**: un solo pulsante principale («Nuovo allenamento» o «Nuova partita») e un menu **Gestisci** per tutto il resto: settimana ideale, Excel, regole e squadre della competizione, eliminazioni. Le eliminazioni sono in rosso, in fondo, e chiedono sempre conferma.
+- **Corretto**: un allenamento di oggi non sparisce più dai «Prossimi».
+
 ### Nuova navigazione a quattro sezioni
 - **Novità**: barra con **Oggi, Calendario, Squadra, Altro**: in basso sul telefono, a sinistra sul PC. Compare solo nelle quattro schermate principali, non nei dettagli (partita, Live, scheda giocatore).
 - **Novità**: la Home diventa **Oggi**, con la scheda "Prossima partita" (avversario con stemma, Casa o Trasferta, giorni mancanti, data, ora, luogo, giornata), poi "Oggi e domani" e il calendario del mese. Tolti "Azioni rapide" e il pulsante Account.

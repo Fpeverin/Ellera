@@ -1061,6 +1061,24 @@ pulsanti e il pulsante Account in alto.
 - **Calendario** (`app/calendario.tsx`): tolto il tasto indietro e lo spazio in basso. Il resto (giorno
   della settimana sugli allenamenti, allenamenti raggruppati, menu «Gestisci», contatori spiegati) è il
   Blocco 2b.
+- **Calendario, liste (Blocco 2b, 2026-12-21)**:
+  - **Allenamenti** (`AllenamentiTab.tsx`): contatori con nomi chiari — «In stagione», «In questo mese», «Da oggi in poi»
+    (ora calcolati su stringhe `AAAA-MM-GG`: «da oggi in poi» comprende anche oggi, che prima spariva per la lettura UTC).
+    Barra azioni: **＋ Nuovo allenamento** (principale) + **⚙️ Gestisci**. Le schede mostrano **giorno della settimana e data**
+    («Martedì 22 dicembre»), ora e luogo. «Oggi» invariato; **Prossimi** raggruppati per settimana (lun–dom, «Settimana 21–27
+    dicembre · 4»), le prime 3 visibili e «Mostra altre settimane (N allenamenti)»; **Passati chiusi** di default (tocco
+    sull'intestazione), 12 per volta con «Mostra altri». Il cestino per scheda resta ma più discreto.
+  - **Partite** (`PartiteTab.tsx`): stessa barra (**＋ Nuova partita** + **⚙️ Gestisci**), filtro competizione sotto, **Partite
+    passate** chiuse di default. Spariti i bottoni «Rimuovi tutte/competizione», la riga Excel/Regole/Squadre e i due
+    pulsanti in fondo.
+  - **Menu «Gestisci»** (`components/calendario/ManageMenu.tsx`, foglio a comparsa): Allenamenti → Crea settimana ideale,
+    Esporta/Importa/Scarica modello Excel (solo se `canUseXlsxTools`), Elimina tutti (rosso, in fondo). Partite → Crea
+    calendario competizione, **Regole** e **Squadre** della competizione (solo con una competizione scelta nel filtro),
+    Excel (come sopra), Rimuovi una competizione, Rimuovi tutte le partite (rossi, in fondo). Ogni azione distruttiva apre
+    comunque la sua conferma. Un Giocatore non vede né barra né menu.
+  - Helper date in italiano: `app/utils/dateLabels.ts` (`longDateLabel`, `weekStartYMD`, `weekRangeLabel`, `toYMD`).
+  - Trappola: le voci del menu usano i gestori Excel dichiarati più su nel componente; `manageItems` va definito DOPO di essi
+    (un `const` usato prima della dichiarazione dà errore a runtime).
 - Nessuna route rinominata: `/squadra/rosa`, `/moduli`, `/squadra/archivio`, ecc. restano come prima.
 - Le diciture «Gestione Squadra»/«Azioni rapide» rimaste nei commenti dei file sono storiche.
 

@@ -20,6 +20,7 @@ import { downloadMatchesTemplate, exportMatchesToXlsx, pickAndParseMatchesXlsx, 
 import { CompetitionTeam, loadCompetitionTeams } from '../../data/competitionTeams';
 import { CalendarEvent, loadEvents, saveEvents } from '../../data/events';
 import { loadHomeStadium, loadStaffExportPermissions } from '../../data/organization';
+import ManageMenu, { ManageItem } from './ManageMenu';
 
 /* -------------------------------------------------------------------------- */
 /*                                Tipi locali                                 */
@@ -85,6 +86,10 @@ export default function PartiteTab() {
   const [busy, setBusy] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showTeamsModal, setShowTeamsModal] = useState(false);
+
+  // menu «Gestisci» e parte «passate» aperta/chiusa (Blocco 2b, 2026-12-21)
+  const [showManage, setShowManage] = useState(false);
+  const [pastOpen, setPastOpen] = useState(false);
 
   const refreshEvents = async () => {
     const list = await loadEvents();
@@ -376,34 +381,84 @@ export default function PartiteTab() {
     title,
     data,
     icon,
-    isPast = false,
+    collapsible = false,
   }: {
     title: string;
     data: MatchEventRow[];
     icon: string;
-    isPast?: boolean;
+    collapsible?: boolean;
   }) => {
     if (!data || data.length === 0) return null;
+    const open = !collapsible || pastOpen;
     return (
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
+        <Pressable
+          style={styles.sectionHeader}
+          disabled={!collapsible}
+          onPress={() => setPastOpen((o) => !o)}
+          accessibilityRole={collapsible ? 'button' : undefined}
+        >
           <Text style={styles.sectionIcon}>{icon}</Text>
           <Text style={styles.sectionTitle}>{title}</Text>
           <Text style={styles.sectionCount}>({data.length})</Text>
-        </View>
-        <FlatList
-          data={data}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          scrollEnabled={false}
-        />
+          {collapsible && <Text style={styles.chevron}>{pastOpen ? '▾' : '▸'}</Text>}
+        </Pressable>
+        {open && (
+          <FlatList
+            data={data}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            scrollEnabled={false}
+          />
+        )}
       </View>
     );
   };
 
+  // Voci del menu «Gestisci»: Regole e Squadre valgono per UNA competizione, quindi compaiono solo
+  // quando il filtro ne seleziona una.
+  const manageItems: ManageItem[] = [
+    { icon: '🏆', label: 'Crea calendario competizione', hint: 'Più partite in un colpo, con le giornate', onPress: () => setShowCompModal(true) },
+    ...(compFilter !== ALL_COMP
+      ? [
+          { icon: '⚙️', label: 'Regole della competizione', hint: 'Giocatori Under/Over richiesti', onPress: () => setShowRulesModal(true) },
+          { icon: '🏟️', label: 'Squadre della competizione', hint: 'Nome, stadio e stemma', onPress: () => setShowTeamsModal(true) },
+        ]
+      : []),
+    ...(canUseXlsxTools
+      ? [
+          { icon: '📤', label: 'Esporta Excel', hint: compFilter === ALL_COMP ? 'Tutte le partite' : 'Le partite della competizione scelta', onPress: handleExportMatches },
+          { icon: '📥', label: 'Importa Excel', hint: 'Aggiorna data, ora e luogo da un file', onPress: handleImportMatches },
+          { icon: '📄', label: 'Scarica modello Excel', hint: 'File vuoto da compilare', onPress: handleDownloadMatchesTemplate },
+        ]
+      : []),
+    {
+      icon: '🏷️', label: 'Rimuovi una competizione', hint: 'Cancella tutte le partite di una competizione', danger: true,
+      onPress: () => {
+        const first = competitions[0]?.name ?? '—';
+        setSelectedComp(first);
+        setShowChooseCompModal(true);
+      },
+    },
+    { icon: '🧹', label: 'Rimuovi tutte le partite', hint: 'Chiede conferma prima di cancellare', danger: true, onPress: () => setConfirmDeleteAll(true) },
+  ];
+
   return (
     <View style={styles.container}>
-      {/* Filtri in alto */}
+      {/* Azione principale + menu «Gestisci» */}
+      {!readOnly && (
+        <View style={styles.toolbar}>
+          <Pressable style={[styles.toolbarBtn, styles.toolbarPrimary]} onPress={() => setShowSingleModal(true)}>
+            <Text style={styles.toolbarPrimaryText}>＋ Nuova partita</Text>
+          </Pressable>
+          <Pressable style={[styles.toolbarBtn, styles.toolbarSecondary]} onPress={() => setShowManage(true)}>
+            <Text style={styles.toolbarSecondaryText}>⚙️ Gestisci</Text>
+          </Pressable>
+        </View>
+      )}
+      <ManageMenu visible={showManage} items={manageItems} onClose={() => setShowManage(false)} />
+
+      {/* Filtro competizione */}
       <View style={styles.filtersRow}>
         <View style={styles.filterBlock}>
           <Text style={styles.filterLabel}>Competizione</Text>
@@ -421,55 +476,7 @@ export default function PartiteTab() {
             </Picker>
           </View>
         </View>
-
-        {/* Azioni rapide (coerenti con lo stile esistente) */}
-        {!readOnly && (
-          <View style={styles.topActions}>
-            <Pressable style={[styles.outlineBtn, { borderColor: '#b91c1c' }]} onPress={() => setConfirmDeleteAll(true)}>
-              <Text style={[styles.outlineText, { color: '#b91c1c' }]}>🧹 Rimuovi tutte</Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.outlineBtn, { borderColor: '#1f2937' }]}
-              onPress={() => {
-                const first = competitions[0]?.name ?? '—';
-                setSelectedComp(first);
-                setShowChooseCompModal(true);
-              }}
-            >
-              <Text style={[styles.outlineText, { color: '#1f2937' }]}>🏷️ Rimuovi competizione</Text>
-            </Pressable>
-          </View>
-        )}
       </View>
-
-      {!readOnly && (canUseXlsxTools || compFilter !== ALL_COMP) && (
-        <View style={styles.xlsxRow}>
-          {canUseXlsxTools && (
-            <>
-              <Pressable style={styles.xlsxBtn} onPress={handleExportMatches}>
-                <Text style={styles.xlsxBtnText}>📤 Esporta Excel</Text>
-              </Pressable>
-              <Pressable style={styles.xlsxBtn} onPress={handleImportMatches}>
-                <Text style={styles.xlsxBtnText}>📥 Importa Excel</Text>
-              </Pressable>
-              <Pressable style={styles.xlsxBtn} onPress={handleDownloadMatchesTemplate}>
-                <Text style={styles.xlsxBtnText}>📄 Modello</Text>
-              </Pressable>
-            </>
-          )}
-          {compFilter !== ALL_COMP && (
-            <>
-              <Pressable style={styles.xlsxBtn} onPress={() => setShowRulesModal(true)}>
-                <Text style={styles.xlsxBtnText}>⚙️ Regole</Text>
-              </Pressable>
-              <Pressable style={styles.xlsxBtn} onPress={() => setShowTeamsModal(true)}>
-                <Text style={styles.xlsxBtnText}>🏟️ Squadre</Text>
-              </Pressable>
-            </>
-          )}
-        </View>
-      )}
 
       {/* Liste: oggi / future / passate */}
       {filteredEvents.length === 0 ? (
@@ -480,20 +487,8 @@ export default function PartiteTab() {
         <>
           <Section title="Oggi" data={categorized.today} icon="⭐" />
           <Section title="Prossime partite" data={categorized.future} icon="🔜" />
-          <Section title="Partite passate" data={categorized.past} icon="📋" isPast />
+          <Section title="Partite passate" data={categorized.past} icon="📋" collapsible />
         </>
-      )}
-
-      {/* CTA bottom */}
-      {!readOnly && (
-        <View style={styles.bottomActions}>
-          <Pressable style={[styles.cta, { backgroundColor: '#1b7f3b' }]} onPress={() => setShowSingleModal(true)}>
-            <Text style={styles.ctaText}>CREA PARTITA</Text>
-          </Pressable>
-          <Pressable style={[styles.cta, { backgroundColor: '#1b4f7f' }]} onPress={() => setShowCompModal(true)}>
-            <Text style={styles.ctaText}>CREA CALENDARIO COMPETIZIONE</Text>
-          </Pressable>
-        </View>
       )}
 
       {/* Modali creazione */}
@@ -779,15 +774,16 @@ const styles = StyleSheet.create({
   filterBlock: { marginBottom: 8 },
   filterLabel: { fontWeight: '700', marginBottom: 6, color: '#111827' },
 
-  topActions: { flexDirection: 'row', gap: 8 },
-  outlineBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, backgroundColor: '#fff' },
-  outlineText: { fontWeight: '800' },
+  // Barra azioni: una azione principale + «Gestisci» (Blocco 2b, 2026-12-21)
+  toolbar: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  toolbarBtn: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  toolbarPrimary: { flex: 2, backgroundColor: '#1b7f3b' },
+  toolbarPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  toolbarSecondary: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d1d5db' },
+  toolbarSecondaryText: { color: '#1a202c', fontWeight: '700', fontSize: 14 },
+  chevron: { marginLeft: 8, fontSize: 16, color: '#64748b', fontWeight: '800' },
 
-  xlsxRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  xlsxBtn: { flex: 1, backgroundColor: '#eef2f7', borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
-  xlsxBtnText: { color: '#1a202c', fontWeight: '700', fontSize: 13 },
-
-  bottomActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  // Bottoni dei modali (conferma / scelta competizione)
   cta: { flex: 1, padding: 12, borderRadius: 8, alignItems: 'center' },
   ctaText: { color: 'white', fontWeight: '800' },
 

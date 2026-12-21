@@ -13,6 +13,13 @@ import { useAuth } from '../../context/AuthContext';
 import { downloadTrainingsTemplate, exportTrainingsToXlsx, pickAndParseTrainingsXlsx, planTrainingsImport } from '../../data/calendarFile';
 import { CalendarEvent, loadEvents, saveEvents } from '../../data/events';
 import { loadStaffExportPermissions } from '../../data/organization';
+import { longDateLabel, toYMD, weekRangeLabel, weekStartYMD } from '../../utils/dateLabels';
+import ManageMenu, { ManageItem } from './ManageMenu';
+
+/** Quante settimane future mostrare subito, e quanti allenamenti passati per volta (2026-12-21):
+ * con 80+ allenamenti in stagione l'elenco intero nascondeva i prossimi. */
+const FUTURE_WEEKS_SHOWN = 3;
+const PAST_PAGE = 12;
 
 interface CalendarDay {
   dateString: string;
@@ -51,17 +58,21 @@ export default function AllenamentiTab() {
   const router = useRouter();
 
   // Statistiche degli allenamenti
+  // Confronti sulle stringhe "AAAA-MM-GG" (nessun fuso): «da oggi in poi» comprende anche oggi,
+  // che prima, letto come mezzanotte UTC, spariva dai "Prossimi".
   const stats = useMemo(() => {
+    const todayYmd = toYMD(new Date());
     const total = events.length;
-    const thisMonth = events.filter(e => {
-      const eventDate = new Date(e.date);
-      const now = new Date();
-      return eventDate.getMonth() === now.getMonth() && eventDate.getFullYear() === now.getFullYear();
-    }).length;
-    const upcoming = events.filter(e => new Date(e.date) >= new Date()).length;
-
+    const thisMonth = events.filter((e) => e.date.slice(0, 7) === todayYmd.slice(0, 7)).length;
+    const upcoming = events.filter((e) => e.date >= todayYmd).length;
     return { total, thisMonth, upcoming };
   }, [events]);
+
+  // menu «Gestisci», settimane future mostrate, parte «passati» aperta/chiusa
+  const [showManage, setShowManage] = useState(false);
+  const [futureWeeksShown, setFutureWeeksShown] = useState(FUTURE_WEEKS_SHOWN);
+  const [pastOpen, setPastOpen] = useState(false);
+  const [pastShown, setPastShown] = useState(PAST_PAGE);
 
   // Stato "settimana ideale"
   const [startDate, setStartDate] = useState<string>(''); // YYYY-MM-DD
@@ -135,15 +146,15 @@ export default function AllenamentiTab() {
       <View style={styles.eventContent}>
         <View style={styles.eventHeader}>
           <View style={[styles.eventStatusDot, isPast ? styles.eventStatusPast : styles.eventStatusUpcoming]} />
-          <Text style={[styles.eventTitle, isPast && styles.eventTitlePast]}>{item.location}</Text>
+          <Text style={[styles.eventTitle, isPast && styles.eventTitlePast]}>{longDateLabel(item.date)}</Text>
         </View>
         <View style={styles.eventDetails}>
-          <Text style={[styles.eventDate, isPast && styles.eventDatePast]}>
-            📅 {item.date}
-          </Text>
-          <Text style={[styles.eventTime, isPast && styles.eventTimePast]}>
-            🕐 {item.time}
-          </Text>
+          <Text style={[styles.eventTime, isPast && styles.eventTimePast]}>🕐 {item.time}</Text>
+          {!!item.location && (
+            <Text style={[styles.eventDate, isPast && styles.eventDatePast]} numberOfLines={1}>
+              📍 {item.location}
+            </Text>
+          )}
         </View>
         {item.temaAllenamento && (
           <Text style={[styles.eventTheme, isPast && styles.eventThemePast]} numberOfLines={1}>
@@ -179,6 +190,73 @@ export default function AllenamentiTab() {
           <Text style={styles.sectionCount}>({sectionEvents.length})</Text>
         </View>
         {sectionEvents.map(event => renderEventCard(event, isPast))}
+      </View>
+    );
+  };
+
+  // Prossimi allenamenti raggruppati per settimana (lunedì-domenica), solo le prime N visibili.
+  const futureWeeks = useMemo(() => {
+    const groups: { monday: string; items: CalendarEvent[] }[] = [];
+    for (const ev of categorizedEvents.future) {
+      const monday = weekStartYMD(ev.date);
+      const last = groups[groups.length - 1];
+      if (last && last.monday === monday) last.items.push(ev);
+      else groups.push({ monday, items: [ev] });
+    }
+    return groups;
+  }, [categorizedEvents.future]);
+
+  const renderFuture = () => {
+    if (futureWeeks.length === 0) return null;
+    const shownGroups = futureWeeks.slice(0, futureWeeksShown);
+    const hiddenGroups = futureWeeks.slice(futureWeeksShown);
+    const hiddenCount = hiddenGroups.reduce((n, g) => n + g.items.length, 0);
+    return (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionIcon}>🔜</Text>
+          <Text style={styles.sectionTitle}>Prossimi allenamenti</Text>
+          <Text style={styles.sectionCount}>({categorizedEvents.future.length})</Text>
+        </View>
+        {shownGroups.map((g) => (
+          <View key={g.monday}>
+            <Text style={styles.weekLabel}>Settimana {weekRangeLabel(g.monday)} · {g.items.length}</Text>
+            {g.items.map((ev) => renderEventCard(ev, false))}
+          </View>
+        ))}
+        {hiddenGroups.length > 0 && (
+          <Pressable style={styles.moreBtn} onPress={() => setFutureWeeksShown((n) => n + FUTURE_WEEKS_SHOWN)}>
+            <Text style={styles.moreBtnText}>
+              Mostra altre settimane ({hiddenCount} allenamenti)
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
+  // Passati: chiusi di default (sono lo storico, non la cosa da guardare), 12 per volta.
+  const renderPast = () => {
+    const past = categorizedEvents.past;
+    if (past.length === 0) return null;
+    return (
+      <View style={styles.section}>
+        <Pressable style={styles.sectionHeader} onPress={() => setPastOpen((o) => !o)} accessibilityRole="button">
+          <Text style={styles.sectionIcon}>📋</Text>
+          <Text style={styles.sectionTitle}>Allenamenti passati</Text>
+          <Text style={styles.sectionCount}>({past.length})</Text>
+          <Text style={styles.chevron}>{pastOpen ? '▾' : '▸'}</Text>
+        </Pressable>
+        {pastOpen && (
+          <>
+            {past.slice(0, pastShown).map((ev) => renderEventCard(ev, true))}
+            {past.length > pastShown && (
+              <Pressable style={styles.moreBtn} onPress={() => setPastShown((n) => n + PAST_PAGE)}>
+                <Text style={styles.moreBtnText}>Mostra altri ({Math.min(PAST_PAGE, past.length - pastShown)})</Text>
+              </Pressable>
+            )}
+          </>
+        )}
       </View>
     );
   };
@@ -356,66 +434,51 @@ export default function AllenamentiTab() {
     return marks;
   }, [startDate, endDate]);
 
+  // Voci del menu «Gestisci» (definite qui perché usano i gestori Excel dichiarati sopra).
+  const manageItems: ManageItem[] = [
+    { icon: '📅', label: 'Crea settimana ideale', hint: 'Allenamenti ricorrenti su un periodo', onPress: () => setShowWeekModal(true) },
+    ...(canUseXlsxTools
+      ? [
+          { icon: '📤', label: 'Esporta Excel', hint: 'Tutti gli allenamenti in un file', onPress: handleExportTrainings },
+          { icon: '📥', label: 'Importa Excel', hint: 'Aggiorna luogo e tema da un file', onPress: handleImportTrainings },
+          { icon: '📄', label: 'Scarica modello Excel', hint: 'File vuoto da compilare', onPress: handleDownloadTrainingsTemplate },
+        ]
+      : []),
+    { icon: '🗑️', label: 'Elimina tutti gli allenamenti', hint: 'Chiede conferma prima di cancellare', danger: true, onPress: () => setConfirmDeleteAll(true) },
+  ];
+
   return (
     <View style={styles.container}>
       {/* Statistiche panoramica */}
       <View style={styles.statsContainer}>
         <View style={styles.statCard}>
           <Text style={styles.statNumber}>{stats.total}</Text>
-          <Text style={styles.statLabel}>Totale</Text>
+          <Text style={styles.statLabel}>In stagione</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statNumber}>{stats.thisMonth}</Text>
-          <Text style={styles.statLabel}>Questo mese</Text>
+          <Text style={styles.statLabel}>In questo mese</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statNumber}>{stats.upcoming}</Text>
-          <Text style={styles.statLabel}>Prossimi</Text>
+          <Text style={styles.statLabel}>Da oggi in poi</Text>
         </View>
       </View>
 
-      {/* Azioni rapide */}
+      {/* Azione principale + menu «Gestisci» (settimana, Excel, elimina) */}
       {!readOnly && (
-        <View style={styles.quickActions}>
-          <Pressable
-            style={[styles.quickActionBtn, styles.primaryAction]}
-            onPress={() => setShowModal(true)}
-          >
-            <Text style={styles.quickActionIcon}>➕</Text>
-            <Text style={styles.quickActionText}>Nuovo</Text>
+        <View style={styles.toolbar}>
+          <Pressable style={[styles.toolbarBtn, styles.toolbarPrimary]} onPress={() => setShowModal(true)}>
+            <Text style={styles.toolbarPrimaryText}>＋ Nuovo allenamento</Text>
           </Pressable>
-
-          <Pressable
-            style={[styles.quickActionBtn, styles.secondaryAction]}
-            onPress={() => setShowWeekModal(true)}
-          >
-            <Text style={styles.quickActionIcon}>📅</Text>
-            <Text style={styles.quickActionText}>Settimana</Text>
-          </Pressable>
-
-          <Pressable
-            style={[styles.quickActionBtn, styles.dangerAction]}
-            onPress={() => setConfirmDeleteAll(true)}
-          >
-            <Text style={styles.quickActionIcon}>🗑️</Text>
-            <Text style={styles.quickActionText}>Elimina</Text>
+          <Pressable style={[styles.toolbarBtn, styles.toolbarSecondary]} onPress={() => setShowManage(true)}>
+            <Text style={styles.toolbarSecondaryText}>⚙️ Gestisci</Text>
           </Pressable>
         </View>
       )}
 
-      {canUseXlsxTools && (
-        <View style={styles.xlsxRow}>
-          <Pressable style={styles.xlsxBtn} onPress={handleExportTrainings}>
-            <Text style={styles.xlsxBtnText}>📤 Esporta Excel</Text>
-          </Pressable>
-          <Pressable style={styles.xlsxBtn} onPress={handleImportTrainings}>
-            <Text style={styles.xlsxBtnText}>📥 Importa Excel</Text>
-          </Pressable>
-          <Pressable style={styles.xlsxBtn} onPress={handleDownloadTrainingsTemplate}>
-            <Text style={styles.xlsxBtnText}>📄 Modello</Text>
-          </Pressable>
-        </View>
-      )}
+      <ManageMenu visible={showManage} items={manageItems} onClose={() => setShowManage(false)} />
+
 
       {events.length === 0 ? (
         <View style={styles.emptyState}>
@@ -429,10 +492,10 @@ export default function AllenamentiTab() {
           {renderSection('Oggi', categorizedEvents.today, false, '⭐')}
 
           {/* Allenamenti futuri */}
-          {renderSection('Prossimi allenamenti', categorizedEvents.future, false, '🔜')}
+          {renderFuture()}
 
-          {/* Allenamenti passati */}
-          {renderSection('Allenamenti passati', categorizedEvents.past, true, '📋')}
+          {/* Allenamenti passati (chiusi di default) */}
+          {renderPast()}
         </>
       )}
 
@@ -606,44 +669,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  quickActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  quickActionBtn: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  primaryAction: {
-    backgroundColor: '#1b7f3b',
-  },
-  secondaryAction: {
-    backgroundColor: '#3b82f6',
-  },
-  dangerAction: {
-    backgroundColor: '#ef4444',
-  },
-  quickActionIcon: {
-    fontSize: 20,
-    marginBottom: 8,
-  },
-  quickActionText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: 'white',
-  },
+  // Barra azioni: una azione principale + «Gestisci» (Blocco 2b, 2026-12-21)
+  toolbar: { flexDirection: 'row', gap: 10, marginBottom: 20 },
+  toolbarBtn: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  toolbarPrimary: { flex: 2, backgroundColor: '#1b7f3b' },
+  toolbarPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  toolbarSecondary: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d1d5db' },
+  toolbarSecondaryText: { color: '#1a202c', fontWeight: '700', fontSize: 14 },
 
-  xlsxRow: { flexDirection: 'row', gap: 8, marginBottom: 24 },
-  xlsxBtn: { flex: 1, backgroundColor: '#eef2f7', borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
-  xlsxBtnText: { color: '#1a202c', fontWeight: '700', fontSize: 13 },
+  // Raggruppamento per settimana e «mostra altri»
+  weekLabel: { fontSize: 12, fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 6, marginBottom: 8 },
+  moreBtn: { alignItems: 'center', paddingVertical: 12, borderRadius: 10, backgroundColor: '#eef2f7', marginTop: 4 },
+  moreBtnText: { color: '#1a202c', fontWeight: '700', fontSize: 13 },
+  chevron: { marginLeft: 'auto', fontSize: 16, color: '#64748b', fontWeight: '800' },
 
   // Sezioni
   section: {
@@ -757,7 +795,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   deleteBtnText: {
-    fontSize: 18,
+    fontSize: 16,
+    opacity: 0.55,
   },
 
   emptyState: {

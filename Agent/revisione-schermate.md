@@ -83,6 +83,19 @@ Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' d
 - Trappola: tolto il bottone indietro da Calendario e la fascia `edges bottom`; ogni nuova schermata hub deve usare solo `edges={['top']}`.
 - Da sapere: il 404 nella console aprendo la scheda giocatore non viene da una richiesta dell'app (preesistente, non indagato).
 
+## Stato Blocco 2b — Calendario (2026-12-21, non ancora pubblicato)
+
+- Pubblicato il 2a (commit `cd22461`): Action OTA ok alle 14:26 UTC, bundle Vercel contiene «Prossima partita».
+- 2b: contatori rinominati, giorno della settimana sulle schede, prossimi per settimana (3 visibili), passati chiusi, menu «Gestisci»
+  (`components/calendario/ManageMenu.tsx`) per Allenamenti e Partite; spariti Rimuovi/Excel/Regole/Squadre sparsi e i CTA in fondo.
+- Verificato nel browser (Admin, dati reali) a PC e a 360 px: schede, gruppi settimana, «Mostra altre settimane (68 allenamenti)»,
+  passati (80 / 22) chiusi, menu con voce in rosso, «Crea settimana ideale» apre la finestra (chiusa senza salvare).
+- **Non verificato**: Excel dal menu, «Elimina tutti» (volutamente non eseguito), account Staff/Giocatore.
+- **Dato sporco trovato** (non toccato): nel filtro competizione compaiono «Amichevole (2)» e «Amichevole (1)» — una ha uno spazio in
+  coda nel nome. Il filtro e «Rimuovi competizione» confrontano il testo esatto: rimuovendo «Amichevole» l'altra resterebbe.
+  Il calcolo dei colori invece normalizza gia' gli spazi. Da decidere se normalizzare (trim) ovunque.
+- «Campionato · 28ª gi…» tagliato nella scheda partita a 360 px (`MatchEventCard`): da sistemare con la pagina Partita (Blocco 3).
+
 ## Trappole scoperte
 
 - **Gol e lato storico**: nelle partite create prima della correzione casa/trasferta (2026-10) `goals[].team` puo' essere invertito.
