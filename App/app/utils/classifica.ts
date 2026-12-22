@@ -227,9 +227,11 @@ export function computeStandings(matches: MatchInput[]): StandingRow[] {
 }
 
 // Legge una nostra partita giocata dagli eventi. Null se non è una partita di Campionato conclusa.
+// Accetta entrambe le forme: quella annidata (ev.data, come nel backup) e quella appiattita che
+// restituisce loadEvents() (rowToEvent spalma la colonna data sul primo livello dell'evento).
 export function parseOwnResult(ev: any): MatchInput | null {
   if (!ev || ev.type !== 'PARTITA') return null;
-  const d = ev.data ?? {};
+  const d = ev.data ?? ev;
   if (d.competition !== 'Campionato' || d.status !== 'FINISHED') return null;
   const m = String(d.resultText ?? '').match(/^(.+?) (\d+) - (\d+) (.+)$/);
   if (!m) return null;

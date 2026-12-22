@@ -180,4 +180,32 @@ test('squadra nuova nell\'ultima giornata: variazione non disponibile', () => {
   assert.strictEqual(rows.find((r) => r.name === 'C').delta, null);
 });
 
+test('parseOwnResult legge anche la forma appiattita di loadEvents (campi di data al primo livello)', () => {
+  // rowToEvent in app/data/events.ts spalma data sull'evento: competition/status/giornata/resultText non sono in ev.data.
+  const ev = {
+    id: 'x',
+    type: 'PARTITA',
+    date: '2026-12-20',
+    competition: 'Campionato',
+    status: 'FINISHED',
+    giornata: '16',
+    resultText: 'Terni Fc 3 - 3 Ellera',
+  };
+  const r = parseOwnResult(ev);
+  assert.ok(r, 'la partita deve essere letta');
+  assert.strictEqual(r.home, 'Terni Fc');
+  assert.strictEqual(r.away, 'Ellera');
+  assert.strictEqual(r.giornata, '16');
+});
+
+test('Ellera e le squadre affrontate compaiono con la forma appiattita', () => {
+  const own = parseOwnResult({
+    type: 'PARTITA', competition: 'Campionato', status: 'FINISHED', giornata: '6',
+    resultText: 'Atletico BMG 1 - 1 Ellera',
+  });
+  const rows = computeStandings([own]);
+  assert.ok(rows.find((r) => r.name === 'Ellera'), 'Ellera deve esserci');
+  assert.ok(rows.find((r) => r.name === 'Atletico BMG'), 'Atletico BMG deve esserci');
+});
+
 console.log(`OK ${passed} test`);

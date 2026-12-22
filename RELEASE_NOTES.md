@@ -12,6 +12,11 @@ L'app si aggiorna da sola: ogni push su `main` pubblica l'aggiornamento per Andr
 - Le partite sospese o rinviate senza risultato non contano finché non hanno un risultato. La classifica non tiene conto di penalizzazioni né di spareggi.
 - Nella classifica ci sono anche: **forma** (ultimi 5 risultati), punti **in casa e in trasferta**, **gol fatti e subiti per partita**, e la **variazione di posizione** (▲ salita, ▼ discesa) rispetto alla giornata precedente.
 
+- **Corretto**: la classifica non leggeva le nostre partite: Ellera non compariva e le avversarie perdevano una partita contro di noi. Ora Ellera è inclusa con tutte le sue partite giocate.
+
+### Archivio stagioni
+- **Corretto**: la proposta del nome per una nuova stagione segue l'anno sportivo (da agosto a luglio): a dicembre 2026 propone 2026/2027, non più 2025/2026.
+
 ### Oggi per lo staff: cosa c'è da controllare, infortuni
 - **Novità**: in **Oggi**, lo staff vede il riquadro **Da controllare**: proposte di gol o cartellino in attesa, modifiche anagrafiche proposte dai giocatori e risposte ai sondaggi degli ultimi 7 giorni. Se non c'è niente, lo dice.
 - **Novità**: il riquadro **Infortuni** elenca i giocatori con allenamenti consecutivi da infortunato o in lavoro differenziato, con tipologia, stato e da quanti allenamenti. Tocca un nome per aprire la sua scheda. La data di rientro non c'è: non viene registrata da nessuna parte.

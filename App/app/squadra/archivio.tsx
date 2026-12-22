@@ -33,9 +33,11 @@ export default function Archivio() {
   const [seasonLabel, setSeasonLabel] = useState('');
   const [archiving, setArchiving] = useState(false);
 
+  // La stagione va da agosto a luglio: da agosto in poi è "anno/anno+1", prima è "anno-1/anno".
   const defaultLabel = () => {
     const now = new Date();
-    return `${now.getFullYear() - 1}/${now.getFullYear()}`;
+    const y = now.getFullYear();
+    return now.getMonth() >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
   };
 
   const load = useCallback(async () => {
