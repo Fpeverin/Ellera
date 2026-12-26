@@ -114,8 +114,8 @@ Piano: `docs/superpowers/plans/2026-12-21-navigazione-home.md`. Il Blocco 2 e' d
 - Fatto il 2026-12-21: applicata `App/supabase/34_schema_convocazione_reminder.sql` al database. Il job pg_cron è poi stato
   disattivato su richiesta di Francesco (nessuna notifica per ora). Backup completo in `App/logs/backups/2026-12-21_1617/` (171 file).
 - Risolto il 2026-12-21: la tabella `player_edit_requests` (script 9) è stata applicata al database, con le sue 4 policy.
-- Da rifinire: il tocco su «Proposte» in Oggi porta a Calendario e quello su «Modifiche anagrafiche» a Rosa, non direttamente
-  alla voce da approvare.
+- Aggiornato il 2026-12-22: il tocco su una riga «partita: N proposte» in Oggi apre direttamente la partita, e quello su «modifica
+  da approvare» apre la scheda del giocatore (non più Calendario né Rosa).
 - Fatto il 2026-12-21: Classifica (Squadra → Classifica), calcolata dai risultati registrati e non letta dal sito. TuttoCampo ha risposto 429 durante il test, quindi la sync non legge la classifica.
 
 ## Trappole scoperte
